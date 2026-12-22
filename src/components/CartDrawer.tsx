@@ -12,6 +12,7 @@ import type { CartItem, OrderDetails, StoreConfig } from '../types/bakery';
 import {
   buildWhatsappMessage,
   buildWhatsappUrl,
+  formatAmount,
   formatJod,
   getTodayMidnight,
   toIsoDate,
@@ -26,8 +27,8 @@ interface CartDrawerProps {
   orderDetails: OrderDetails;
   onClose: () => void;
   onUpdateDetails: (patch: Partial<OrderDetails>) => void;
-  onUpdateQty: (cartId: string, delta: number) => void;
-  onRemoveItem: (cartId: string) => void;
+  onUpdateQty: (itemId: string, delta: number) => void;
+  onRemoveItem: (itemId: string) => void;
   onClearCart: () => void;
 }
 
@@ -63,14 +64,9 @@ export function CartDrawer({
   }, [isOpen, onClose]);
 
   const subtotal = useMemo(
-    () => items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0),
+    () => items.reduce((sum, item) => sum + item.price * item.quantity, 0),
     [items]
   );
-  const deliveryCost =
-    items.length > 0 && orderDetails.fulfillment === 'delivery'
-      ? config.deliveryFee
-      : 0;
-  const total = subtotal + deliveryCost;
 
   const dateInfo = useMemo(
     () =>
@@ -83,9 +79,8 @@ export function CartDrawer({
   );
 
   const message = useMemo(
-    () =>
-      buildWhatsappMessage(config, items, orderDetails, deliveryCost, total),
-    [config, items, orderDetails, deliveryCost, total]
+    () => buildWhatsappMessage(config, items, orderDetails, subtotal),
+    [config, items, orderDetails, subtotal]
   );
 
   const whatsappUrl = useMemo(
@@ -98,12 +93,17 @@ export function CartDrawer({
   const handleSend = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (!orderDetails.customerName.trim()) {
       e.preventDefault();
-      setError('اكتبي اسمك عشان نجهّز الرسالة.');
+      setError('اكتبي اسمك قبل إرسال الطلب.');
+      return;
+    }
+    if (!orderDetails.date) {
+      e.preventDefault();
+      setError('اختاري تاريخ الاستلام المطلوب.');
       return;
     }
     if (dateInfo.isPast) {
       e.preventDefault();
-      setError('اختاري تاريخ قادم.');
+      setError('اختاري تاريخاً قادماً.');
       return;
     }
     setError('');
@@ -114,51 +114,71 @@ export function CartDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#211B18]/45 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end bg-[#1E130D]/55 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
-      aria-label="السلة"
+      aria-label="سلة الطلبات"
       onClick={onClose}
     >
       <aside
-        className="animate-drawer-in flex h-full w-full max-w-md flex-col bg-white shadow-2xl"
+        className="animate-drawer-slide flex h-full w-full max-w-md flex-col bg-surface shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="text-lg font-bold text-ink">سلتك</h2>
+        <div className="flex shrink-0 items-center justify-between border-b border-line px-6 py-4">
+          <div>
+            <h2 className="font-display-ar text-2xl font-bold text-ink">
+              سلتك
+            </h2>
+            <p className="text-xs text-muted">
+              {items.length > 0 ? (
+                <>
+                  <span className="font-num font-medium text-caramel">
+                    {items.reduce((s, i) => s + i.quantity, 0)}
+                  </span>{' '}
+                  <span>قطع مختارة</span>
+                </>
+              ) : (
+                'لا توجد أصناف بعد'
+              )}
+            </p>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-ink cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-sand hover:text-ink cursor-pointer"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="flex-1 overflow-y-auto px-6 py-5">
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center py-12 text-center">
-              <ShoppingBag className="h-10 w-10 text-muted/60" aria-hidden="true" />
-              <p className="mt-4 text-base font-bold text-ink">سلتك فاضية</p>
-              <p className="mt-1 text-sm text-muted">
-                أضيفي أي كيكة أو بوكس من المنيو.
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-sand text-caramel">
+                <ShoppingBag className="h-7 w-7" aria-hidden="true" />
+              </div>
+              <p className="font-display-ar mt-4 text-2xl font-bold text-ink">
+                سلتك فارغة
+              </p>
+              <p className="mt-1.5 text-sm text-muted">
+                اختاري الأصناف من المنيو وأضيفيها بضغطة واحدة.
               </p>
               <button
                 type="button"
                 onClick={onClose}
-                className="mt-5 rounded-lg bg-sage px-5 py-2.5 text-sm font-medium text-white hover:bg-sage-hover cursor-pointer"
+                className="mt-6 rounded-full bg-espresso px-7 py-2.5 text-sm font-medium text-canvas hover:bg-caramel cursor-pointer"
               >
                 رجوع للمنيو
               </button>
             </div>
           ) : (
-            <div className="space-y-5">
-              {/* Items */}
+            <div className="space-y-6">
+              {/* Items & Quantities */}
               <div className="divide-y divide-line">
                 {items.map((item) => (
-                  <div key={item.cartId} className="flex gap-3 py-3.5 first:pt-0">
-                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-surface">
+                  <div key={item.itemId} className="flex gap-3.5 py-4 first:pt-0">
+                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-sand">
                       <SafeImage
                         src={item.image}
                         alt={item.name}
@@ -169,51 +189,49 @@ export function CartDrawer({
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-bold text-ink">{item.name}</p>
+                        <p className="text-sm font-semibold text-ink">
+                          {item.name}
+                        </p>
                         <button
                           type="button"
-                          onClick={() => onRemoveItem(item.cartId)}
+                          onClick={() => onRemoveItem(item.itemId)}
                           aria-label={`حذف ${item.name}`}
-                          className="text-muted hover:text-[#9E3D4B] cursor-pointer"
+                          className="text-muted transition-colors hover:text-[#9A3A3A] cursor-pointer"
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
 
                       <p className="mt-0.5 text-xs text-muted">
-                        {item.sizeLabel} · {item.flavor}
+                        <span className="font-num">{formatAmount(item.price)}</span>{' '}
+                        <span>د.أ للقطعة</span>
                       </p>
-                      {item.inscription && (
-                        <p className="mt-0.5 text-xs text-ink">
-                          «{item.inscription}»
-                        </p>
-                      )}
 
                       <div className="mt-2.5 flex items-center justify-between">
-                        <div className="flex items-center rounded-md border border-line bg-cream/40">
+                        <div className="flex items-center rounded-full border border-line bg-canvas px-1 py-0.5">
                           <button
                             type="button"
-                            onClick={() => onUpdateQty(item.cartId, 1)}
-                            aria-label="زيادة"
-                            className="flex h-7 w-7 items-center justify-center text-ink hover:bg-surface cursor-pointer"
+                            onClick={() => onUpdateQty(item.itemId, 1)}
+                            aria-label={`زيادة كمية ${item.name}`}
+                            className="flex h-7 w-7 items-center justify-center rounded-full text-ink hover:bg-sand cursor-pointer"
                           >
                             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
-                          <span className="tabular-nums w-6 text-center text-xs font-semibold">
+                          <span className="font-num w-7 text-center text-xs font-semibold text-ink">
                             {item.quantity}
                           </span>
                           <button
                             type="button"
-                            onClick={() => onUpdateQty(item.cartId, -1)}
-                            aria-label="تقليل"
-                            className="flex h-7 w-7 items-center justify-center text-ink hover:bg-surface cursor-pointer"
+                            onClick={() => onUpdateQty(item.itemId, -1)}
+                            aria-label={`تقليل كمية ${item.name}`}
+                            className="flex h-7 w-7 items-center justify-center rounded-full text-ink hover:bg-sand cursor-pointer"
                           >
                             <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         </div>
 
-                        <span className="tabular-nums text-sm font-semibold text-ink">
-                          {formatJod(item.unitPrice * item.quantity)}
+                        <span className="font-num text-sm font-semibold text-caramel">
+                          {formatJod(item.price * item.quantity)}
                         </span>
                       </div>
                     </div>
@@ -221,42 +239,17 @@ export function CartDrawer({
                 ))}
               </div>
 
-              {/* Minimal Order Form */}
-              <div className="space-y-3.5 border-t border-line pt-4">
-                <div className="grid grid-cols-2 gap-2 rounded-lg bg-surface p-1">
-                  <button
-                    type="button"
-                    onClick={() => onUpdateDetails({ fulfillment: 'delivery' })}
-                    className={`min-h-[38px] rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                      orderDetails.fulfillment === 'delivery'
-                        ? 'bg-white text-ink shadow-xs'
-                        : 'text-muted hover:text-ink'
-                    }`}
-                  >
-                    توصيل ({formatJod(config.deliveryFee)})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onUpdateDetails({ fulfillment: 'pickup' })}
-                    className={`min-h-[38px] rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                      orderDetails.fulfillment === 'pickup'
-                        ? 'bg-white text-ink shadow-xs'
-                        : 'text-muted hover:text-ink'
-                    }`}
-                  >
-                    استلام مباشر
-                  </button>
-                </div>
-
+              {/* Strictly 2 inputs ONLY: Name & Pickup Date */}
+              <div className="space-y-4 border-t border-line pt-5">
                 <div>
                   <label
-                    htmlFor="cart-name"
-                    className="mb-1 block text-xs font-semibold text-ink"
+                    htmlFor="simple-name"
+                    className="mb-1.5 block text-xs font-semibold text-ink"
                   >
                     الاسم
                   </label>
                   <input
-                    id="cart-name"
+                    id="simple-name"
                     type="text"
                     value={orderDetails.customerName}
                     onChange={(e) => {
@@ -264,19 +257,19 @@ export function CartDrawer({
                       onUpdateDetails({ customerName: e.target.value });
                     }}
                     placeholder="اكتبي اسمك"
-                    className="w-full rounded-lg border border-line bg-cream/40 px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:border-sage focus:outline-none"
+                    className="w-full rounded-xl border border-line bg-canvas/70 px-4 py-3 text-sm text-ink placeholder:text-muted/65 focus:border-caramel focus:bg-white focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <label
-                    htmlFor="cart-date"
-                    className="mb-1 block text-xs font-semibold text-ink"
+                    htmlFor="simple-date"
+                    className="mb-1.5 block text-xs font-semibold text-ink"
                   >
                     تاريخ الاستلام
                   </label>
                   <input
-                    id="cart-date"
+                    id="simple-date"
                     type="date"
                     min={todayIso}
                     value={orderDetails.date}
@@ -284,52 +277,35 @@ export function CartDrawer({
                       setError('');
                       onUpdateDetails({ date: e.target.value });
                     }}
-                    className="w-full rounded-lg border border-line bg-cream/40 px-3.5 py-2.5 text-sm text-ink focus:border-sage focus:outline-none"
+                    className="font-num w-full rounded-xl border border-line bg-canvas/70 px-4 py-3 text-sm text-ink focus:border-caramel focus:bg-white focus:outline-none"
                   />
 
                   {orderDetails.date &&
                     (dateInfo.isTooSoon || dateInfo.isClosedDay) && (
-                      <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-blush/70 px-3 py-2 text-xs leading-relaxed text-[#6E2D35]">
+                      <p className="mt-2.5 flex items-start gap-2 rounded-xl bg-caramel-soft px-3.5 py-2.5 text-xs leading-relaxed text-[#6E411E]">
                         <AlertTriangle
-                          className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-caramel"
                           aria-hidden="true"
                         />
                         <span>
                           {dateInfo.isClosedDay
-                            ? `يوم ${dateInfo.weekdayName} عطلة — اختاري بين الأحد والخميس أو اسألينا بواتساب.`
+                            ? `يوم ${dateInfo.weekdayName} عطلة — دوامنا ${config.workingDays}، أو اسألينا عبر واتساب.`
                             : `يفضّل الحجز قبل ${config.minPrepDays} أيام، وسنؤكد التوفر عبر واتساب.`}
                         </span>
                       </p>
                     )}
                 </div>
-
-                <div>
-                  <label
-                    htmlFor="cart-note"
-                    className="mb-1 block text-xs font-semibold text-ink"
-                  >
-                    ملاحظة أو عبارة (اختياري)
-                  </label>
-                  <input
-                    id="cart-note"
-                    type="text"
-                    value={orderDetails.note}
-                    onChange={(e) => onUpdateDetails({ note: e.target.value })}
-                    placeholder="منطقة التوصيل أو لون التغليف"
-                    className="w-full rounded-lg border border-line bg-cream/40 px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:border-sage focus:outline-none"
-                  />
-                </div>
               </div>
 
               {sent && (
-                <div className="rounded-lg bg-sage-soft p-3 text-xs text-ink">
-                  <p className="font-semibold text-sage">
-                    انفتحت محادثة واتساب برسالتك جاهزة.
+                <div className="rounded-xl border border-caramel/30 bg-caramel-soft p-4 text-xs text-ink">
+                  <p className="font-semibold text-espresso">
+                    انفتحت محادثة واتساب برسالة الطلب جاهزة.
                   </p>
                   <button
                     type="button"
                     onClick={onClearCart}
-                    className="mt-1.5 font-medium text-sage underline cursor-pointer"
+                    className="mt-1.5 font-medium text-caramel underline underline-offset-4 cursor-pointer"
                   >
                     تفريغ السلة لطلب جديد
                   </button>
@@ -340,14 +316,23 @@ export function CartDrawer({
         </div>
 
         {items.length > 0 && (
-          <div className="shrink-0 border-t border-line bg-cream/60 px-5 py-4">
-            <div className="mb-3 flex items-center justify-between text-base font-bold text-ink">
-              <span>المجموع</span>
-              <span className="tabular-nums">{formatJod(total)}</span>
+          <div className="shrink-0 border-t border-line bg-sand/70 px-6 py-5">
+            <div className="mb-3.5 flex items-baseline justify-between">
+              <span className="text-sm font-semibold text-ink">
+                المجموع (قبل التوصيل)
+              </span>
+              <div className="flex items-baseline gap-1">
+                <span className="font-num text-xl font-semibold text-ink">
+                  {formatAmount(subtotal)}
+                </span>
+                <span className="text-xs font-medium text-muted">د.أ</span>
+              </div>
             </div>
 
             {error && (
-              <p className="mb-2 text-xs font-medium text-[#9E3D4B]">{error}</p>
+              <p className="mb-2.5 text-xs font-semibold text-[#9A3A3A]">
+                {error}
+              </p>
             )}
 
             <a
@@ -355,14 +340,14 @@ export function CartDrawer({
               target="_blank"
               rel="noopener noreferrer"
               onClick={handleSend}
-              className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-sage px-4 text-sm font-semibold text-white transition-colors hover:bg-sage-hover"
+              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-espresso px-5 text-sm font-medium text-canvas transition-colors hover:bg-caramel"
             >
               <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>إرسال الطلب عبر واتساب</span>
             </a>
 
-            <p className="mt-2.5 text-center text-[11px] text-muted">
-              الدفع بعد التأكيد: كليك · زين كاش · أورانج موني · كاش
+            <p className="mt-3 text-center text-[11px] text-muted">
+              التأكيد والدفع عبر واتساب: كليك · زين كاش · أورانج موني · كاش
             </p>
           </div>
         )}

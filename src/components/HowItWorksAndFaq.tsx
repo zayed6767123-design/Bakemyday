@@ -1,19 +1,30 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { FAQ_ITEMS } from '../data/menu';
+import { getFaqItems } from '../data/menu';
+import type { StoreConfig } from '../types/bakery';
 
-export function HowItWorksAndFaq() {
-  const [openId, setOpenId] = useState<string>(FAQ_ITEMS[0]?.id ?? '');
+interface HowItWorksAndFaqProps {
+  config: StoreConfig;
+}
+
+export function HowItWorksAndFaq({ config }: HowItWorksAndFaqProps) {
+  const faqItems = useMemo(() => getFaqItems(config), [config]);
+  const [openId, setOpenId] = useState<string>(faqItems[0]?.id ?? '');
 
   return (
-    <section id="faq" className="border-t border-line bg-cream py-12 sm:py-16">
-      <div className="mx-auto max-w-3xl px-5 sm:px-6">
-        <h2 className="text-center text-2xl font-bold text-ink">
-          الأسئلة الشائعة
-        </h2>
+    <section id="faq" className="scroll-mt-20 bg-canvas py-10 sm:py-14">
+      <div className="mx-auto max-w-3xl px-3.5 sm:px-6">
+        <div className="text-center">
+          <p className="text-[11px] font-medium text-caramel sm:text-xs">
+            مساعدة سريعة
+          </p>
+          <h2 className="font-display-ar mt-0.5 text-xl font-bold text-ink sm:text-2xl">
+            الأسئلة الشائعة
+          </h2>
+        </div>
 
-        <div className="mt-8 divide-y divide-line border-y border-line">
-          {FAQ_ITEMS.map((faq) => {
+        <div className="mt-6 divide-y divide-line border-y border-line">
+          {faqItems.map((faq) => {
             const isOpen = openId === faq.id;
             return (
               <div key={faq.id}>
@@ -21,18 +32,18 @@ export function HowItWorksAndFaq() {
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpenId(isOpen ? '' : faq.id)}
-                  className="flex w-full items-center justify-between gap-4 py-4 text-right text-sm font-semibold text-ink transition-colors hover:text-sage cursor-pointer sm:text-base"
+                  className="flex w-full items-center justify-between gap-4 py-3.5 text-right text-sm font-medium text-ink transition-colors hover:text-caramel cursor-pointer sm:py-4 sm:text-[15px]"
                 >
                   <span>{faq.question}</span>
                   <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-muted transition-transform duration-200 ${
-                      isOpen ? 'rotate-180 text-sage' : ''
+                    className={`h-4 w-4 shrink-0 text-caramel transition-transform duration-200 ${
+                      isOpen ? 'rotate-180' : ''
                     }`}
                     aria-hidden="true"
                   />
                 </button>
                 {isOpen && (
-                  <p className="pb-4 text-sm leading-relaxed text-muted">
+                  <p className="pb-4 text-xs leading-relaxed text-muted sm:text-sm">
                     {faq.answer}
                   </p>
                 )}

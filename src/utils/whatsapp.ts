@@ -1,8 +1,11 @@
 import type { CartItem, OrderDetails, StoreConfig } from '../types/bakery';
 
+export function formatAmount(amount: number): string {
+  return Number.isInteger(amount) ? amount.toString() : amount.toFixed(2);
+}
+
 export function formatJod(amount: number): string {
-  const fixed = Number.isInteger(amount) ? amount.toString() : amount.toFixed(2);
-  return `${fixed} د.أ`;
+  return `${formatAmount(amount)} د.أ`;
 }
 
 export function toIsoDate(date: Date): string {
@@ -106,8 +109,7 @@ export function buildWhatsappMessage(
   config: StoreConfig,
   items: CartItem[],
   details: OrderDetails,
-  deliveryCost: number,
-  total: number
+  subtotal: number
 ): string {
   const dateInfo = validatePickupDate(
     details.date,
@@ -120,35 +122,21 @@ export function buildWhatsappMessage(
   lines.push('');
 
   items.forEach((item) => {
-    const extras: string[] = [item.sizeLabel, item.flavor];
-    if (item.inscription) extras.push(`عبارة: "${item.inscription}"`);
     lines.push(
-      `• ${item.name} (${item.quantity}) — ${extras.join(' / ')} — ${formatJod(
-        item.unitPrice * item.quantity
-      )}`
+      `• ${item.name} × ${item.quantity} = ${formatJod(item.price * item.quantity)}`
     );
   });
 
   lines.push('');
-  lines.push(
-    `الاستلام: ${
-      details.fulfillment === 'delivery'
-        ? `توصيل (${formatJod(deliveryCost)})`
-        : 'استلام من الموقع'
-    }`
-  );
-  if (details.date) {
-    lines.push(`الموعد: ${dateInfo.weekdayName} ${dateInfo.formattedDate}`);
-  }
   if (details.customerName.trim()) {
     lines.push(`الاسم: ${details.customerName.trim()}`);
   }
-  if (details.note.trim()) {
-    lines.push(`ملاحظة: ${details.note.trim()}`);
+  if (details.date) {
+    lines.push(`التاريخ المطلوب: ${dateInfo.weekdayName} ${dateInfo.formattedDate}`);
   }
-
+  lines.push(`المجموع قبل التوصيل: ${formatJod(subtotal)}`);
   lines.push('');
-  lines.push(`المجموع التقريبي: ${formatJod(total)}`);
+  lines.push('بانتظار التأكيد وتفاصيل التوصيل والدفع، شكراً لكم.');
   return lines.join('\n');
 }
 

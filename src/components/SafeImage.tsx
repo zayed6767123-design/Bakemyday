@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CakeSlice } from 'lucide-react';
 
 interface SafeImageProps {
@@ -16,15 +16,19 @@ export function SafeImage({
 }: SafeImageProps) {
   const [hasError, setHasError] = useState(false);
 
+  useEffect(() => {
+    setHasError(false);
+  }, [src]);
+
   if (hasError || !src) {
     return (
       <div
-        className={`flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-blush via-cream-surface to-sage-soft p-6 text-center text-ink-muted ${className}`}
+        className={`flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-sand via-canvas to-caramel-soft p-6 text-center text-muted ${className}`}
         role="img"
         aria-label={alt}
       >
-        <CakeSlice className="h-8 w-8 text-sage opacity-80" aria-hidden="true" />
-        <span className="font-display-serif text-lg font-bold text-ink">
+        <CakeSlice className="h-8 w-8 text-caramel opacity-80" aria-hidden="true" />
+        <span className="font-display-ar text-lg font-semibold text-ink">
           {fallbackTitle || alt}
         </span>
       </div>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ShoppingBag } from 'lucide-react';
 import { CartDrawer } from './components/CartDrawer';
 import { CustomizeModal } from './components/CustomizeModal';
@@ -6,7 +6,6 @@ import { HeroSection } from './components/HeroSection';
 import { HowItWorksAndFaq } from './components/HowItWorksAndFaq';
 import { MenuSection } from './components/MenuSection';
 import { Navbar } from './components/Navbar';
-import { ProductModal } from './components/ProductModal';
 import { StoreFooter } from './components/StoreFooter';
 import { DEFAULT_STORE_CONFIG, MENU_ITEMS } from './data/menu';
 import type {
@@ -18,14 +17,20 @@ import type {
 } from './types/bakery';
 import { formatJod, getEarliestValidDate, toIsoDate } from './utils/whatsapp';
 
-const STORAGE_CONFIG_KEY = 'bakery_demo_config_v2';
-const STORAGE_CART_KEY = 'bakery_demo_cart_v2';
+const STORAGE_CONFIG_KEY = 'bakery_caramel_config_v6';
+const STORAGE_CART_KEY = 'bakery_caramel_cart_v6';
+
+const VALID_PALETTES = new Set(['blush-sage', 'caramel', 'berry']);
 
 function loadConfig(): StoreConfig {
   try {
     const raw = localStorage.getItem(STORAGE_CONFIG_KEY);
     if (!raw) return DEFAULT_STORE_CONFIG;
-    return { ...DEFAULT_STORE_CONFIG, ...JSON.parse(raw) };
+    const merged: StoreConfig = { ...DEFAULT_STORE_CONFIG, ...JSON.parse(raw) };
+    if (!VALID_PALETTES.has(merged.palette)) {
+      merged.palette = DEFAULT_STORE_CONFIG.palette;
+    }
+    return merged;
   } catch {
     return DEFAULT_STORE_CONFIG;
   }
@@ -36,7 +41,16 @@ function loadCart(): CartItem[] {
     const raw = localStorage.getItem(STORAGE_CART_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is CartItem =>
+        Boolean(item) &&
+        typeof item.itemId === 'string' &&
+        typeof item.name === 'string' &&
+        typeof item.price === 'number' &&
+        typeof item.quantity === 'number' &&
+        item.quantity > 0
+    );
   } catch {
     return [];
   }
@@ -45,27 +59,25 @@ function loadCart(): CartItem[] {
 export default function App() {
   const [config, setConfig] = useState<StoreConfig>(loadConfig);
   const [cartItems, setCartItems] = useState<CartItem[]>(loadCart);
-  const [activeCategory, setActiveCategory] = useState<MenuCategory>('all');
-  const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
+  const [activeCategory, setActiveCategory] = useState<MenuCategory>('cakes');
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
   const [toast, setToast] = useState('');
+  const toastTimerRef = useRef<number | null>(null);
 
   const [orderDetails, setOrderDetails] = useState<OrderDetails>(() => ({
     customerName: '',
-    fulfillment: 'delivery',
     date: toIsoDate(
       getEarliestValidDate(
         loadConfig().minPrepDays,
         loadConfig().closedWeekdays
       )
     ),
-    note: '',
   }));
 
   useEffect(() => {
     document.documentElement.dataset.palette = config.palette;
-    document.title = `${config.name} — منيو كيك وطلبات واتساب`;
+    document.title = `${config.name} — كيك وحلويات منزلية بالطلب`;
     try {
       localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(config));
     } catch {
@@ -86,79 +98,57 @@ export default function App() {
     [cartItems]
   );
 
-  const cartTotal = useMemo(
-    () => cartItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0),
+  const cartSubtotal = useMemo(
+    () => cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
     [cartItems]
   );
 
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
   const notify = (msg: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
     setToast(msg);
-    window.setTimeout(() => {
-      setToast((prev) => (prev === msg ? '' : prev));
-    }, 1900);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast('');
+      toastTimerRef.current = null;
+    }, 1800);
   };
 
-  const handleQuickAdd = (item: MenuItem) => {
-    const defaultSize = item.sizes[0];
-    const defaultFlavor = item.flavors[0];
+  const handleAddItem = (item: MenuItem) => {
     setCartItems((prev) => {
-      const existing = prev.find(
-        (ci) =>
-          ci.itemId === item.id &&
-          ci.sizeLabel === defaultSize.label &&
-          ci.flavor === defaultFlavor &&
-          !ci.inscription
-      );
+      const existing = prev.find((ci) => ci.itemId === item.id);
       if (existing) {
         return prev.map((ci) =>
-          ci.cartId === existing.cartId
-            ? { ...ci, quantity: ci.quantity + 1 }
-            : ci
+          ci.itemId === item.id ? { ...ci, quantity: ci.quantity + 1 } : ci
         );
       }
       return [
         ...prev,
         {
-          cartId: `${item.id}-default-${Date.now()}`,
           itemId: item.id,
           name: item.name,
           image: item.image,
-          sizeLabel: defaultSize.label,
-          flavor: defaultFlavor,
-          inscription: '',
+          price: item.price,
           quantity: 1,
-          unitPrice: item.basePrice,
         },
       ];
     });
-    notify(`أُضيفت «${item.name}»`);
+    notify(`أُضيفت «${item.name}» للسلة`);
   };
 
-  const handleAdjustItemQty = (itemId: string, delta: number) => {
-    setCartItems((prev) => {
-      const idx = prev.findIndex((ci) => ci.itemId === itemId);
-      if (idx === -1) return prev;
-      const next = [...prev];
-      const updatedQty = next[idx].quantity + delta;
-      if (updatedQty <= 0) {
-        next.splice(idx, 1);
-      } else {
-        next[idx] = { ...next[idx], quantity: updatedQty };
-      }
-      return next;
-    });
-  };
-
-  const handleAddCustomToCart = (newItem: CartItem) => {
-    setCartItems((prev) => [...prev, newItem]);
-    notify(`أُضيفت «${newItem.name}»`);
-  };
-
-  const handleUpdateQty = (cartId: string, delta: number) => {
+  const handleUpdateQty = (itemId: string, delta: number) => {
     setCartItems((prev) =>
       prev
         .map((item) =>
-          item.cartId === cartId
+          item.itemId === itemId
             ? { ...item, quantity: item.quantity + delta }
             : item
         )
@@ -166,8 +156,8 @@ export default function App() {
     );
   };
 
-  const handleRemoveItem = (cartId: string) => {
-    setCartItems((prev) => prev.filter((item) => item.cartId !== cartId));
+  const handleRemoveItem = (itemId: string) => {
+    setCartItems((prev) => prev.filter((item) => item.itemId !== itemId));
   };
 
   const handleSaveConfig = (next: StoreConfig) => {
@@ -176,46 +166,39 @@ export default function App() {
       ...prev,
       date: toIsoDate(getEarliestValidDate(next.minPrepDays, next.closedWeekdays)),
     }));
-    notify('تم التحديث');
+    notify('تم تحديث بيانات المحل');
   };
 
-  const featuredItem =
-    MENU_ITEMS.find((item) => item.id === 'raspberry-rose-cake') ??
-    MENU_ITEMS[0];
-
   return (
-    <div className="min-h-screen bg-cream text-ink">
+    <div className="min-h-screen bg-canvas text-ink">
       <Navbar
-        storeName={config.name}
+        config={config}
         cartCount={cartCount}
         onOpenCart={() => setIsCartOpen(true)}
       />
 
       <main>
-        <HeroSection config={config} featuredItem={featuredItem} />
+        <HeroSection
+          config={config}
+          activeCategory={activeCategory}
+          onSelectCategory={setActiveCategory}
+        />
 
         <MenuSection
+          config={config}
           items={MENU_ITEMS}
           cartItems={cartItems}
           activeCategory={activeCategory}
-          onCategoryChange={setActiveCategory}
-          onQuickAdd={handleQuickAdd}
-          onAdjustItemQty={handleAdjustItemQty}
-          onOpenOptions={setSelectedItem}
+          onAddItem={handleAddItem}
+          onUpdateQty={handleUpdateQty}
         />
 
-        <HowItWorksAndFaq />
+        <HowItWorksAndFaq config={config} />
       </main>
 
       <StoreFooter
         config={config}
         onOpenCustomize={() => setIsCustomizeOpen(true)}
-      />
-
-      <ProductModal
-        item={selectedItem}
-        onClose={() => setSelectedItem(null)}
-        onAddToCart={handleAddCustomToCart}
       />
 
       <CartDrawer
@@ -239,18 +222,23 @@ export default function App() {
         onSave={handleSaveConfig}
       />
 
-      {cartCount > 0 && !isCartOpen && !selectedItem && !isCustomizeOpen && (
+      {/* Compact mobile sticky bag bar */}
+      {cartCount > 0 && !isCartOpen && !isCustomizeOpen && (
         <div className="fixed inset-x-4 bottom-4 z-20 sm:hidden">
           <button
             type="button"
             onClick={() => setIsCartOpen(true)}
-            className="flex min-h-[48px] w-full items-center justify-between rounded-xl bg-sage px-4 text-sm font-semibold text-white shadow-lg cursor-pointer"
+            className="flex min-h-[50px] w-full items-center justify-between rounded-full bg-espresso px-5 text-sm font-medium text-canvas shadow-xl cursor-pointer"
           >
             <span className="inline-flex items-center gap-2">
-              <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="tabular-nums">عرض السلة ({cartCount})</span>
+              <ShoppingBag className="h-4 w-4 shrink-0 text-[#E4B88E]" aria-hidden="true" />
+              <span>
+                عرض السلة (<span className="font-num">{cartCount}</span>)
+              </span>
             </span>
-            <span className="tabular-nums">{formatJod(cartTotal)}</span>
+            <span className="font-num text-[#E4B88E]">
+              {formatJod(cartSubtotal)}
+            </span>
           </button>
         </div>
       )}
@@ -259,9 +247,9 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="animate-soft-fade fixed bottom-20 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-xs font-medium text-white shadow-lg sm:bottom-6"
+          className="animate-subtle-rise fixed bottom-20 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full bg-espresso px-5 py-2.5 text-xs font-medium text-canvas shadow-xl sm:bottom-6"
         >
-          <Check className="h-3.5 w-3.5 text-[#A8C6AE]" aria-hidden="true" />
+          <Check className="h-3.5 w-3.5 text-[#E4B88E]" aria-hidden="true" />
           <span className="whitespace-nowrap">{toast}</span>
         </div>
       )}
