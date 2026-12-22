@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Alexandria", system-ui, -apple-system, sans-serif;
+
+  --color-cream: var(--theme-bg, #FAF6F1);
+  --color-surface: var(--theme-surface, #F2EBE2);
+  --color-line: var(--theme-border, #E9DFD4);
+  --color-ink: var(--theme-ink, #2B2522);
+  --color-muted: var(--theme-muted, #6E625C);
+  --color-blush: var(--theme-accent-soft, #F3E0E3);
+  --color-blush-strong: var(--theme-accent, #C5838E);
+  --color-sage: var(--theme-primary, #526956);
+  --color-sage-hover: var(--theme-primary-hover, #425645);
+  --color-sage-soft: var(--theme-primary-soft, #E9F0EA);
+}
+
+:root {
+  --theme-bg: #FAF6F1;
+  --theme-surface: #F2EBE2;
+  --theme-border: #E9DFD4;
+  --theme-ink: #2B2522;
+  --theme-muted: #6E625C;
+  --theme-accent-soft: #F3E0E3;
+  --theme-accent: #C5838E;
+  --theme-primary: #526956;
+  --theme-primary-hover: #425645;
+  --theme-primary-soft: #E9F0EA;
+}
+
+:root[data-palette="caramel"] {
+  --theme-bg: #FAF7F2;
+  --theme-surface: #F1E9DF;
+  --theme-border: #E5D9CA;
+  --theme-ink: #2C221C;
+  --theme-muted: #6D5B50;
+  --theme-accent-soft: #EFE0D1;
+  --theme-accent: #B37D52;
+  --theme-primary: #5E483A;
+  --theme-primary-hover: #4B392D;
+  --theme-primary-soft: #EDE7E1;
+}
+
+:root[data-palette="berry"] {
+  --theme-bg: #FAF7F8;
+  --theme-surface: #F2EBEF;
+  --theme-border: #E6DADF;
+  --theme-ink: #2C2125;
+  --theme-muted: #6D5760;
+  --theme-accent-soft: #F2DCE3;
+  --theme-accent: #B86882;
+  --theme-primary: #6D3D4F;
+  --theme-primary-hover: #562F3E;
+  --theme-primary-soft: #EFE6EA;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--theme-bg);
+    color: var(--theme-ink);
+    font-family: "Alexandria", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--theme-bg);
+    color: var(--theme-ink);
+    font-family: "Alexandria", system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes softFade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drawerIn {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-soft-fade {
+  animation: softFade 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-drawer-in {
+  animation: drawerIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-soft-fade,
+  .animate-drawer-in {
+    animation: none;
+  }
+}

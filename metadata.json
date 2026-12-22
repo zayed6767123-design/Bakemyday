@@ -1,0 +1,6 @@
+{
+  "name": "بيك ماي داي — منيو كيك وطلبات واتساب",
+  "description": "نموذج منيو رقمي متكامل لمشاريع الكيك والحلويات المنزلية في الأردن مع حساب السعر التلقائي وإرسال الطلب مباشرة عبر واتساب.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
