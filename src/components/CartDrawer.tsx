@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   MessageCircle,
@@ -45,6 +45,8 @@ export function CartDrawer({
 }: CartDrawerProps) {
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!isOpen) {
@@ -53,7 +55,7 @@ export function CartDrawer({
       return;
     }
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
     window.addEventListener('keydown', handleKey);
     document.body.style.overflow = 'hidden';
@@ -61,7 +63,7 @@ export function CartDrawer({
       window.removeEventListener('keydown', handleKey);
       document.body.style.overflow = '';
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   const subtotal = useMemo(
     () => items.reduce((sum, item) => sum + item.price * item.quantity, 0),
@@ -114,7 +116,7 @@ export function CartDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#1E130D]/55 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end bg-[#1E130D]/60"
       role="dialog"
       aria-modal="true"
       aria-label="سلة الطلبات"

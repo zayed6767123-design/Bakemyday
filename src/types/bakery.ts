@@ -1,4 +1,71 @@
-export type PaletteKey = 'blush-sage' | 'caramel' | 'berry';
+export type PaletteKey = string;
+
+export type FontKey =
+  | 'el-messiri'
+  | 'ibm-plex'
+  | 'cairo'
+  | 'tajawal'
+  | 'alexandria'
+  | 'readex'
+  | 'almarai'
+  | 'changa'
+  | 'amiri'
+  | 'noto-sans-arabic'
+  | 'noto-naskh-arabic'
+  | 'vazirmatn'
+  | 'reem-kufi'
+  | 'kufam'
+  | 'aref-ruqaa'
+  | 'markazi-text'
+  | 'lalezar'
+  | 'rakkas'
+  | 'lemonada'
+  | 'baloo-bhaijaan-2'
+  | 'marhey'
+  | 'mada'
+  | 'zain'
+  | 'rubik'
+  | 'scheherazade-new'
+  | 'lateef'
+  | 'harmattan'
+  | 'mirza'
+  | 'gulzar'
+  | 'jomhuria'
+  | 'katibeh'
+  | 'qahiri'
+  | 'playfair-display'
+  | 'cormorant-garamond'
+  | 'fraunces'
+  | 'bodoni-moda'
+  | 'libre-baskerville'
+  | 'dm-serif-display'
+  | 'lora'
+  | 'merriweather'
+  | 'inter'
+  | 'dm-sans'
+  | 'plus-jakarta-sans'
+  | 'manrope'
+  | 'poppins'
+  | 'montserrat'
+  | 'space-grotesk'
+  | 'sora'
+  | 'syne'
+  | 'outfit'
+  | 'work-sans'
+  | 'lato'
+  | 'raleway'
+  | 'oswald'
+  | 'bebas-neue'
+  | 'pacifico';
+
+export interface CustomThemeColors {
+  canvas: string;
+  surface: string;
+  sand: string;
+  ink: string;
+  accent: string;
+  button: string;
+}
 
 export type MenuCategory = 'cakes' | 'bento' | 'boxes';
 
@@ -12,6 +79,9 @@ export interface StoreConfig {
   workingHours: string;
   deliveryFee: number;
   palette: PaletteKey;
+  customColors: CustomThemeColors;
+  displayFont: FontKey;
+  bodyFont: FontKey;
   closedWeekdays: number[];
 }
 

@@ -66,6 +66,7 @@ export function MenuSection({
                       src={item.image}
                       alt={item.name}
                       fallbackTitle={item.name}
+                      loading={idx >= 2 ? 'lazy' : 'eager'}
                       className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                     />
                   </div>
@@ -177,6 +178,7 @@ export function MenuSection({
               src={highlightCake.image}
               alt={highlightCake.name}
               fallbackTitle={highlightCake.name}
+              loading="lazy"
               className="aspect-[16/9] h-full w-full object-cover md:aspect-auto md:max-h-[340px]"
             />
           </div>

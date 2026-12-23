@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ShoppingBag } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ShoppingBag, SlidersHorizontal } from 'lucide-react';
 import { CartDrawer } from './components/CartDrawer';
 import { CustomizeModal } from './components/CustomizeModal';
 import { HeroSection } from './components/HeroSection';
@@ -15,22 +15,65 @@ import type {
   OrderDetails,
   StoreConfig,
 } from './types/bakery';
+import { parseUrlBootState, type UrlBootState } from './utils/shareLink';
+import {
+  applyThemeToDocument,
+  isValidFontKey,
+  isValidPaletteKey,
+  resolveThemeColors,
+} from './utils/theme';
 import { formatJod, getEarliestValidDate, toIsoDate } from './utils/whatsapp';
 
-const STORAGE_CONFIG_KEY = 'bakery_caramel_config_v6';
+const STORAGE_CONFIG_KEY = 'bakery_caramel_config_v7';
 const STORAGE_CART_KEY = 'bakery_caramel_cart_v6';
 
-const VALID_PALETTES = new Set(['blush-sage', 'caramel', 'berry']);
+function loadConfig(boot: UrlBootState): StoreConfig {
+  if (boot.hasSharedConfig) {
+    const merged = {
+      ...DEFAULT_STORE_CONFIG,
+      ...boot.sharedConfig,
+    };
+    const palette = isValidPaletteKey(merged.palette)
+      ? merged.palette
+      : DEFAULT_STORE_CONFIG.palette;
+    const displayFont = isValidFontKey(merged.displayFont)
+      ? merged.displayFont
+      : DEFAULT_STORE_CONFIG.displayFont;
+    const bodyFont = isValidFontKey(merged.bodyFont)
+      ? merged.bodyFont
+      : DEFAULT_STORE_CONFIG.bodyFont;
+    return {
+      ...merged,
+      palette,
+      displayFont,
+      bodyFont,
+      customColors: resolveThemeColors(palette, merged.customColors),
+    };
+  }
 
-function loadConfig(): StoreConfig {
   try {
     const raw = localStorage.getItem(STORAGE_CONFIG_KEY);
     if (!raw) return DEFAULT_STORE_CONFIG;
-    const merged: StoreConfig = { ...DEFAULT_STORE_CONFIG, ...JSON.parse(raw) };
-    if (!VALID_PALETTES.has(merged.palette)) {
-      merged.palette = DEFAULT_STORE_CONFIG.palette;
-    }
-    return merged;
+    const parsed = JSON.parse(raw);
+    const palette = isValidPaletteKey(parsed?.palette)
+      ? parsed.palette
+      : DEFAULT_STORE_CONFIG.palette;
+    const displayFont = isValidFontKey(parsed?.displayFont)
+      ? parsed.displayFont
+      : DEFAULT_STORE_CONFIG.displayFont;
+    const bodyFont = isValidFontKey(parsed?.bodyFont)
+      ? parsed.bodyFont
+      : DEFAULT_STORE_CONFIG.bodyFont;
+    const customColors = resolveThemeColors(palette, parsed?.customColors);
+
+    return {
+      ...DEFAULT_STORE_CONFIG,
+      ...parsed,
+      palette,
+      displayFont,
+      bodyFont,
+      customColors,
+    };
   } catch {
     return DEFAULT_STORE_CONFIG;
   }
@@ -57,33 +100,40 @@ function loadCart(): CartItem[] {
 }
 
 export default function App() {
-  const [config, setConfig] = useState<StoreConfig>(loadConfig);
+  const [urlBoot] = useState<UrlBootState>(parseUrlBootState);
+  const [config, setConfig] = useState<StoreConfig>(() => loadConfig(urlBoot));
   const [cartItems, setCartItems] = useState<CartItem[]>(loadCart);
   const [activeCategory, setActiveCategory] = useState<MenuCategory>('cakes');
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
+  const [isPreviewingClient, setIsPreviewingClient] = useState(false);
   const [toast, setToast] = useState('');
   const toastTimerRef = useRef<number | null>(null);
 
   const [orderDetails, setOrderDetails] = useState<OrderDetails>(() => ({
     customerName: '',
     date: toIsoDate(
-      getEarliestValidDate(
-        loadConfig().minPrepDays,
-        loadConfig().closedWeekdays
-      )
+      getEarliestValidDate(config.minPrepDays, config.closedWeekdays)
     ),
   }));
 
   useEffect(() => {
+    const resolvedColors = resolveThemeColors(
+      config.palette,
+      config.customColors
+    );
+    applyThemeToDocument(resolvedColors, config.displayFont, config.bodyFont);
     document.documentElement.dataset.palette = config.palette;
-    document.title = `${config.name} — كيك وحلويات منزلية بالطلب`;
-    try {
-      localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(config));
-    } catch {
-      // ignore
+    document.title = `${config.name} — منيو وطلبات واتساب`;
+    // Keep client share links read-only so opening one never wipes studio drafts
+    if (!urlBoot.hasSharedConfig || urlBoot.isEditMode) {
+      try {
+        localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(config));
+      } catch {
+        // ignore
+      }
     }
-  }, [config]);
+  }, [config, urlBoot.hasSharedConfig, urlBoot.isEditMode]);
 
   useEffect(() => {
     try {
@@ -160,21 +210,42 @@ export default function App() {
     setCartItems((prev) => prev.filter((item) => item.itemId !== itemId));
   };
 
-  const handleSaveConfig = (next: StoreConfig) => {
+  const handleSaveConfig = useCallback((next: StoreConfig) => {
     setConfig(next);
     setOrderDetails((prev) => ({
       ...prev,
       date: toIsoDate(getEarliestValidDate(next.minPrepDays, next.closedWeekdays)),
     }));
     notify('تم تحديث بيانات المحل');
-  };
+  }, []);
+
+  const handlePreviewAsClient = useCallback((next: StoreConfig) => {
+    setConfig(next);
+    setOrderDetails((prev) => ({
+      ...prev,
+      date: toIsoDate(getEarliestValidDate(next.minPrepDays, next.closedWeekdays)),
+    }));
+    setIsPreviewingClient(true);
+    notify('أنت الآن تشوف المتجر مثل الزبون تماماً');
+  }, []);
+
+  const handleOpenCart = useCallback(() => setIsCartOpen(true), []);
+  const handleCloseCart = useCallback(() => setIsCartOpen(false), []);
+  const handleOpenCustomize = useCallback(() => setIsCustomizeOpen(true), []);
+  const handleCloseCustomize = useCallback(() => setIsCustomizeOpen(false), []);
+  const handleClearCart = useCallback(() => setCartItems([]), []);
+  const handleUpdateDetails = useCallback(
+    (patch: Partial<OrderDetails>) =>
+      setOrderDetails((prev) => ({ ...prev, ...patch })),
+    []
+  );
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
       <Navbar
         config={config}
         cartCount={cartCount}
-        onOpenCart={() => setIsCartOpen(true)}
+        onOpenCart={handleOpenCart}
       />
 
       <main>
@@ -182,6 +253,7 @@ export default function App() {
           config={config}
           activeCategory={activeCategory}
           onSelectCategory={setActiveCategory}
+          isPaused={isCartOpen || isCustomizeOpen}
         />
 
         <MenuSection
@@ -198,7 +270,8 @@ export default function App() {
 
       <StoreFooter
         config={config}
-        onOpenCustomize={() => setIsCustomizeOpen(true)}
+        showCustomize={urlBoot.isEditMode && !isPreviewingClient}
+        onOpenCustomize={handleOpenCustomize}
       />
 
       <CartDrawer
@@ -206,21 +279,49 @@ export default function App() {
         config={config}
         items={cartItems}
         orderDetails={orderDetails}
-        onClose={() => setIsCartOpen(false)}
-        onUpdateDetails={(patch) =>
-          setOrderDetails((prev) => ({ ...prev, ...patch }))
-        }
+        onClose={handleCloseCart}
+        onUpdateDetails={handleUpdateDetails}
         onUpdateQty={handleUpdateQty}
         onRemoveItem={handleRemoveItem}
-        onClearCart={() => setCartItems([])}
+        onClearCart={handleClearCart}
       />
 
-      <CustomizeModal
-        isOpen={isCustomizeOpen}
-        config={config}
-        onClose={() => setIsCustomizeOpen(false)}
-        onSave={handleSaveConfig}
-      />
+      {urlBoot.isEditMode && (
+        <CustomizeModal
+          isOpen={isCustomizeOpen}
+          config={config}
+          onClose={handleCloseCustomize}
+          onSave={handleSaveConfig}
+          onPreviewAsClient={handlePreviewAsClient}
+        />
+      )}
+
+      {/* Private studio button (visible ONLY in edit mode, hidden in client view) */}
+      {urlBoot.isEditMode && !isPreviewingClient && !isCartOpen && !isCustomizeOpen && (
+        <button
+          type="button"
+          onClick={handleOpenCustomize}
+          className={`fixed left-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-line bg-espresso px-4 py-2.5 text-xs font-semibold text-canvas shadow-lg transition-colors hover:bg-caramel cursor-pointer sm:bottom-5 ${
+            cartCount > 0 ? 'bottom-20' : 'bottom-4'
+          }`}
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>تخصيص ونسخ رابط</span>
+        </button>
+      )}
+
+      {/* Discreet exit pill only when previewing client view from edit mode */}
+      {urlBoot.isEditMode && isPreviewingClient && !isCartOpen && (
+        <button
+          type="button"
+          onClick={() => setIsPreviewingClient(false)}
+          className={`fixed left-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-2 text-[11px] font-semibold text-ink shadow-md hover:bg-sand cursor-pointer sm:bottom-5 ${
+            cartCount > 0 ? 'bottom-20' : 'bottom-4'
+          }`}
+        >
+          <span>إنهاء معاينة الزبون</span>
+        </button>
+      )}
 
       {/* Compact mobile sticky bag bar */}
       {cartCount > 0 && !isCartOpen && !isCustomizeOpen && (

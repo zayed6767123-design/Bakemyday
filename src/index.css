@@ -28,6 +28,8 @@
   --theme-caramel-soft: #F5E8DC;
   --theme-espresso: #362218;
   --theme-espresso-hover: #4B3022;
+  --font-display-active: "El Messiri", system-ui, sans-serif;
+  --font-body-active: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
 }
 
 :root[data-palette="caramel"] {
@@ -61,7 +63,7 @@
     scroll-behavior: smooth;
     background-color: var(--theme-canvas);
     color: var(--theme-ink);
-    font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+    font-family: var(--font-body-active);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -70,7 +72,7 @@
     margin: 0;
     background-color: var(--theme-canvas);
     color: var(--theme-ink);
-    font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+    font-family: var(--font-body-active);
     overflow-x: hidden;
   }
 
@@ -84,7 +86,7 @@
 }
 
 .font-display-ar {
-  font-family: "El Messiri", system-ui, sans-serif;
+  font-family: var(--font-display-active);
 }
 
 .font-num {

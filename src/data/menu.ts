@@ -3,6 +3,7 @@ import type {
   MenuItem,
   StoreConfig,
 } from '../types/bakery';
+import { DEFAULT_THEME_COLORS } from '../utils/theme';
 
 export const DEFAULT_STORE_CONFIG: StoreConfig = {
   name: 'بيك ماي داي',
@@ -14,6 +15,9 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
   workingHours: '10:00 ص – 6:00 م',
   deliveryFee: 3,
   palette: 'blush-sage',
+  customColors: { ...DEFAULT_THEME_COLORS },
+  displayFont: 'el-messiri',
+  bodyFont: 'ibm-plex',
   closedWeekdays: [5, 6],
 };
 

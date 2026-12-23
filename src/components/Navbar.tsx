@@ -23,8 +23,8 @@ export function Navbar({ config, cartCount, onOpenCart }: NavbarProps) {
         <span className="hidden sm:inline">{config.workingDays}</span>
       </div>
 
-      {/* Seamless warm-canvas header */}
-      <header className="border-b border-line bg-canvas/95 backdrop-blur-md">
+      {/* Seamless warm-canvas header (solid bg avoids mobile GPU blur lag) */}
+      <header className="border-b border-line bg-canvas">
         <div className="mx-auto grid max-w-6xl grid-cols-3 items-center gap-3 px-3.5 py-2.5 sm:px-6 sm:py-3">
           <nav
             aria-label="التنقل الرئيسي"
@@ -52,7 +52,8 @@ export function Navbar({ config, cartCount, onOpenCart }: NavbarProps) {
 
           <a
             href="#top"
-            className="font-display-ar justify-self-center whitespace-nowrap shrink-0 text-lg font-bold tracking-tight text-ink sm:text-xl"
+            dir="auto"
+            className="font-display-ar justify-self-center max-w-[175px] truncate whitespace-nowrap text-lg font-bold tracking-tight text-ink sm:max-w-none sm:text-xl"
           >
             {config.name}
           </a>

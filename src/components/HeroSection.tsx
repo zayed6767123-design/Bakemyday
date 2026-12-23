@@ -7,6 +7,7 @@ interface HeroSectionProps {
   config: StoreConfig;
   activeCategory: MenuCategory;
   onSelectCategory: (cat: MenuCategory) => void;
+  isPaused?: boolean;
 }
 
 const HERO_SLIDES = [
@@ -72,15 +73,17 @@ export function HeroSection({
   config,
   activeCategory,
   onSelectCategory,
+  isPaused = false,
 }: HeroSectionProps) {
   const [slideIndex, setSlideIndex] = useState(0);
 
   useEffect(() => {
+    if (isPaused) return;
     const timer = window.setInterval(() => {
       setSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length);
     }, 6000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [isPaused]);
 
   const current = HERO_SLIDES[slideIndex];
 
@@ -94,31 +97,34 @@ export function HeroSection({
       {/* Full-width compact hero slideshow banner */}
       <div className="relative h-[44vh] min-h-[280px] max-h-[440px] w-full overflow-hidden bg-espresso">
         <SafeImage
-          key={current.id}
           src={current.image}
           alt={current.alt}
           fallbackTitle={config.name}
-          className="animate-hero-fade h-full w-full object-cover object-center"
+          className="h-full w-full object-cover object-center transition-opacity duration-300"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#24160F]/85 via-[#24160F]/30 to-transparent" />
 
         <div className="absolute inset-x-0 bottom-0 mx-auto max-w-6xl px-3.5 pb-6 sm:px-6 sm:pb-10">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div className="max-w-lg text-white">
-              <p className="mb-1.5 text-[11px] font-medium text-[#E8C49F] sm:text-xs">
+              <p className="mb-1 text-[11px] font-medium text-[#E8C49F] sm:text-xs">
                 <span>{current.kicker}</span>
                 <span className="mx-1.5 text-white/40" aria-hidden="true">·</span>
                 <span>{config.city}</span>
               </p>
 
               <h1
-                key={`h-${current.id}`}
-                className="font-display-ar animate-subtle-rise text-balance text-2xl font-bold leading-[1.25] sm:text-4xl"
+                dir="auto"
+                className="font-display-ar text-balance text-3xl font-bold leading-[1.2] text-white sm:text-5xl"
               >
-                {current.title}
+                {config.name}
               </h1>
 
-              <p className="mt-2 max-w-md text-xs leading-relaxed text-white/90 sm:text-sm">
+              <p className="mt-1.5 text-sm font-medium text-white/95 sm:text-base">
+                {current.title}
+              </p>
+
+              <p className="mt-1 max-w-md text-xs leading-relaxed text-white/80 sm:text-sm">
                 {current.subtitle}
               </p>
 
