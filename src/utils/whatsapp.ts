@@ -95,8 +95,12 @@ export function validatePickupDate(
   };
 }
 
+function toLatinDigits(raw: string): string {
+  return raw.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+}
+
 export function normalizeWhatsappNumber(raw: string): string {
-  const digits = raw.replace(/\D/g, '');
+  const digits = toLatinDigits(raw).replace(/\D/g, '');
   if (digits.startsWith('00962')) return digits.slice(2);
   if (digits.startsWith('962')) return digits;
   if (digits.startsWith('07') && digits.length === 10)
@@ -116,27 +120,37 @@ export function buildWhatsappMessage(
     config.minPrepDays,
     config.closedWeekdays
   );
+  const totalUnits = items.reduce((sum, item) => sum + item.quantity, 0);
 
   const lines: string[] = [];
-  lines.push(`مرحباً ${config.name}، بدي أطلب:`);
+  lines.push(`مرحباً *${config.name}*، عندي طلب جديد:`);
+  lines.push('');
+  lines.push('*الأصناف المطلوبة:*');
   lines.push('');
 
-  items.forEach((item) => {
-    lines.push(
-      `• ${item.name} × ${item.quantity} = ${formatJod(item.price * item.quantity)}`
-    );
+  items.forEach((item, index) => {
+    lines.push(`${index + 1}. *${item.name}*`);
+    lines.push(`   العدد: ${item.quantity}`);
+    lines.push(`   السعر: ${formatJod(item.price * item.quantity)}`);
+    lines.push('');
   });
 
-  lines.push('');
+  lines.push('*تفاصيل الطلب:*');
   if (details.customerName.trim()) {
     lines.push(`الاسم: ${details.customerName.trim()}`);
   }
   if (details.date) {
-    lines.push(`التاريخ المطلوب: ${dateInfo.weekdayName} ${dateInfo.formattedDate}`);
+    lines.push(`تاريخ الاستلام: ${dateInfo.weekdayName} ${dateInfo.formattedDate}`);
   }
-  lines.push(`المجموع قبل التوصيل: ${formatJod(subtotal)}`);
+  lines.push(`إجمالي القطع: ${totalUnits}`);
   lines.push('');
-  lines.push('بانتظار التأكيد وتفاصيل التوصيل والدفع، شكراً لكم.');
+  lines.push(`*المجموع (قبل التوصيل):* ${formatJod(subtotal)}`);
+  if (config.deliveryFee > 0) {
+    lines.push(`رسوم التوصيل داخل ${config.city}: ${formatJod(config.deliveryFee)}`);
+    lines.push(`*الإجمالي مع التوصيل:* ${formatJod(subtotal + config.deliveryFee)}`);
+  }
+  lines.push('');
+  lines.push('بانتظار تأكيدكم وتفاصيل الدفع، يعطيكم العافية.');
   return lines.join('\n');
 }
 
