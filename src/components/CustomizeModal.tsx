@@ -1,15 +1,37 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  Copy,
   Download,
   Eye,
+  FolderPlus,
   Link2,
   RotateCcw,
   Search,
+  Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import { DEFAULT_STORE_CONFIG } from '../data/menu';
-import type { CustomThemeColors, FontKey, StoreConfig } from '../types/bakery';
+import {
+  NICHE_IDS,
+  NICHE_PRESETS,
+  getNichePreset,
+} from '../data/niches';
+import type {
+  CustomThemeColors,
+  FontKey,
+  StoreConfig,
+} from '../types/bakery';
+import {
+  type SavedPreview,
+  deleteSavedPreview,
+  downloadPreviewsBackup,
+  duplicateSavedPreview,
+  loadSavedPreviews,
+  mergeImportedPreviews,
+  upsertSavedPreview,
+} from '../utils/previews';
 import {
   buildClientShareUrl,
   copyTextSafely,
@@ -40,7 +62,7 @@ interface CustomizeModalProps {
   onPreviewAsClient: (next: StoreConfig) => void;
 }
 
-type ModalTab = 'info' | 'colors' | 'fonts';
+type ModalTab = 'info' | 'colors' | 'fonts' | 'clients';
 type FontSlot = 'displayFont' | 'bodyFont';
 type FontScriptFilter = 'ar' | 'en' | 'all';
 
@@ -73,6 +95,10 @@ export function CustomizeModal({
   const [copiedState, setCopiedState] = useState<'idle' | 'copied' | 'manual'>(
     'idle'
   );
+  const [savedPreviews, setSavedPreviews] = useState<SavedPreview[]>([]);
+  const [activePreviewId, setActivePreviewId] = useState<string | null>(null);
+  const [clientNotice, setClientNotice] = useState('');
+  const importInputRef = useRef<HTMLInputElement | null>(null);
   const runningInAiStudio = isAiStudioHost();
   const copyTimerRef = useRef<number | null>(null);
   const onCloseRef = useRef(onClose);
@@ -88,6 +114,8 @@ export function CustomizeModal({
       customColors: resolveThemeColors(latest.palette, latest.customColors),
     });
     setPublicBaseUrl(getPreferredShareBaseUrl());
+    setSavedPreviews(loadSavedPreviews());
+    setClientNotice('');
     setGeneratedLink('');
     setCopiedState('idle');
     const handleKey = (e: KeyboardEvent) => {
@@ -141,6 +169,7 @@ export function CustomizeModal({
   if (!isOpen) return null;
 
   const activeColors = resolveThemeColors(draft.palette, draft.customColors);
+  const draftPreset = getNichePreset(draft.niche, activeColors);
   const buttonTextColor = isDarkHex(activeColors.button) ? '#F8F6F2' : '#1E1A17';
   const displayFontObj = ARABIC_FONTS.find((f) => f.id === draft.displayFont);
   const bodyFontObj = ARABIC_FONTS.find((f) => f.id === draft.bodyFont);
@@ -195,9 +224,8 @@ export function CustomizeModal({
         draft.workingHours.trim() || DEFAULT_STORE_CONFIG.workingHours,
       whatsappNumber:
         draft.whatsappNumber.trim() || DEFAULT_STORE_CONFIG.whatsappNumber,
-      instagramHandle:
-        draft.instagramHandle.replace(/^@/, '').trim() ||
-        DEFAULT_STORE_CONFIG.instagramHandle,
+      instagramHandle: '',
+      photoTone: 'auto',
       minPrepDays: Number.isFinite(parsedPrep)
         ? Math.max(0, Math.min(10, Math.round(parsedPrep)))
         : DEFAULT_STORE_CONFIG.minPrepDays,
@@ -268,9 +296,9 @@ export function CustomizeModal({
           </button>
         </div>
 
-        {/* 3 clean tabs */}
+        {/* 4 clean tabs */}
         <div
-          className="grid shrink-0 grid-cols-3 gap-1 border-b border-line bg-sand/50 p-1.5"
+          className="grid shrink-0 grid-cols-4 gap-1 border-b border-line bg-sand/50 p-1.5"
           role="tablist"
           aria-label="أقسام التخصيص"
         >
@@ -278,7 +306,8 @@ export function CustomizeModal({
             [
               { id: 'info', label: 'البيانات' },
               { id: 'colors', label: `الألوان (${PALETTE_PRESETS.length})` },
-              { id: 'fonts', label: `الخطوط (${ARABIC_FONTS.length})` },
+              { id: 'fonts', label: 'الخطوط' },
+              { id: 'clients', label: `عملائي (${savedPreviews.length})` },
             ] as const
           ).map((tab) => {
             const active = activeTab === tab.id;
@@ -289,7 +318,7 @@ export function CustomizeModal({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                className={`rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                className={`rounded-lg py-2 text-[11px] font-semibold transition-colors cursor-pointer sm:text-xs ${
                   active
                     ? 'bg-espresso text-canvas shadow-xs'
                     : 'text-muted hover:bg-surface hover:text-ink'
@@ -302,7 +331,7 @@ export function CustomizeModal({
         </div>
 
         {/* Live mini preview pinned above scrollable area for Colors & Fonts */}
-        {activeTab !== 'info' && (
+        {(activeTab === 'colors' || activeTab === 'fonts') && (
           <div className="shrink-0 border-b border-line px-4 py-2.5 sm:px-5">
             <div
               className="rounded-xl border border-black/10 p-2.5 transition-colors"
@@ -313,26 +342,43 @@ export function CustomizeModal({
               }}
             >
               <div
-                className="flex items-center justify-between gap-3 rounded-lg border border-black/10 px-3 py-2"
+                className="flex items-center justify-between gap-2.5 rounded-lg border border-black/10 px-2.5 py-2"
                 style={{ backgroundColor: activeColors.surface }}
               >
-                <div className="min-w-0">
-                  <p
-                    dir="auto"
-                    className="truncate text-base font-bold leading-snug"
-                    style={{ fontFamily: getFontFamily(draft.displayFont) }}
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div
+                    className="photo-frame h-11 w-14 shrink-0 overflow-hidden rounded-md border border-black/10"
+                    data-ambient={
+                      draftPreset.heroSlides[0]?.ambientEdgeMatch
+                        ? 'true'
+                        : undefined
+                    }
                   >
-                    {draft.name.trim() || DEFAULT_STORE_CONFIG.name}
-                  </p>
-                  <p className="truncate text-[10px] opacity-75">
-                    {displayFontObj?.label} + {bodyFontObj?.label} ·{' '}
-                    <span
-                      className="font-num font-semibold"
-                      style={{ color: activeColors.accent }}
+                    <img
+                      src={draftPreset.coverImage}
+                      alt={draftPreset.label}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <p
+                      dir="auto"
+                      className="truncate text-base font-bold leading-snug"
+                      style={{ fontFamily: getFontFamily(draft.displayFont) }}
                     >
-                      24 د.أ
-                    </span>
-                  </p>
+                      {draft.name.trim() || DEFAULT_STORE_CONFIG.name}
+                    </p>
+                    <p className="truncate text-[10px] opacity-75">
+                      {displayFontObj?.label} + {bodyFontObj?.label} ·{' '}
+                      <span
+                        className="font-num font-semibold"
+                        style={{ color: activeColors.accent }}
+                      >
+                        24 د.أ
+                      </span>
+                    </p>
+                  </div>
                 </div>
                 <span
                   className="shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold"
@@ -350,9 +396,46 @@ export function CustomizeModal({
 
         {/* Scrollable body */}
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5">
-          {/* TAB 1: Store Details */}
+          {/* TAB 1: Niche / Photos + Store Details */}
           {activeTab === 'info' && (
-            <div className="space-y-3">
+            <div className="space-y-3.5">
+              {/* 5 visual niche presets */}
+              <div>
+                <p className="mb-1.5 text-[11px] font-semibold text-ink">
+                  اختر نوع الصور والمجال
+                </p>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {NICHE_IDS.map((id) => {
+                    const preset = NICHE_PRESETS[id];
+                    const active = draft.niche === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setDraft({ ...draft, niche: id })}
+                        className={`flex flex-col overflow-hidden rounded-xl border text-center transition-colors cursor-pointer ${
+                          active
+                            ? 'border-espresso bg-caramel-soft ring-1 ring-espresso/25'
+                            : 'border-line bg-canvas/60 hover:border-caramel/60'
+                        }`}
+                      >
+                        <img
+                          src={preset.coverImage}
+                          alt={preset.label}
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          className="aspect-square w-full object-cover"
+                        />
+                        <span className="truncate px-1 py-1 text-[10px] font-semibold text-ink">
+                          {preset.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div>
                 <label
                   htmlFor="cfg-name"
@@ -391,43 +474,23 @@ export function CustomizeModal({
                 </div>
                 <div>
                   <label
-                    htmlFor="cfg-ig"
+                    htmlFor="cfg-wa"
                     className="mb-1 block text-[11px] font-medium text-muted"
                   >
-                    إنستغرام المحل
+                    رقم الواتساب
                   </label>
                   <input
-                    id="cfg-ig"
-                    type="text"
+                    id="cfg-wa"
+                    type="tel"
                     dir="ltr"
-                    value={draft.instagramHandle}
+                    value={draft.whatsappNumber}
                     onChange={(e) =>
-                      setDraft({ ...draft, instagramHandle: e.target.value })
+                      setDraft({ ...draft, whatsappNumber: e.target.value })
                     }
-                    placeholder="instagram"
+                    placeholder="079xxxxxxx"
                     className="font-num w-full rounded-xl border border-line bg-canvas/70 px-3 py-2 text-right text-sm text-ink focus:border-caramel focus:bg-white focus:outline-none"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="cfg-wa"
-                  className="mb-1 block text-[11px] font-medium text-muted"
-                >
-                  رقم الواتساب
-                </label>
-                <input
-                  id="cfg-wa"
-                  type="tel"
-                  dir="ltr"
-                  value={draft.whatsappNumber}
-                  onChange={(e) =>
-                    setDraft({ ...draft, whatsappNumber: e.target.value })
-                  }
-                  placeholder="079xxxxxxx"
-                  className="font-num w-full rounded-xl border border-line bg-canvas/70 px-3 py-2 text-right text-sm text-ink focus:border-caramel focus:bg-white focus:outline-none"
-                />
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
@@ -827,6 +890,211 @@ export function CustomizeModal({
                   })}
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* TAB 4: Independent Saved Client Previews */}
+          {activeTab === 'clients' && (
+            <div className="space-y-3.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const normalized = buildNormalizedConfig();
+                    const { list, saved } = upsertSavedPreview(normalized, null);
+                    setSavedPreviews(list);
+                    setActivePreviewId(saved.id);
+                    setClientNotice(`تم حفظ «${saved.label}» كمعاينة مستقلة.`);
+                  }}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-espresso px-3.5 py-2 text-xs font-semibold text-canvas hover:bg-caramel cursor-pointer"
+                >
+                  <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>حفظ الحالي كعميل جديد</span>
+                </button>
+
+                {activePreviewId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const normalized = buildNormalizedConfig();
+                      const { list, saved } = upsertSavedPreview(
+                        normalized,
+                        activePreviewId
+                      );
+                      setSavedPreviews(list);
+                      setClientNotice(`تم تحديث «${saved.label}» فقط.`);
+                    }}
+                    className="rounded-full border border-espresso bg-surface px-3.5 py-2 text-xs font-semibold text-espresso hover:bg-caramel-soft cursor-pointer"
+                  >
+                    تحديث المفتوح
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-canvas/60 px-3 py-2 text-[11px]">
+                <span className="text-muted">نسخ احتياطي لملف JSON</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={savedPreviews.length === 0}
+                    onClick={() => downloadPreviewsBackup(savedPreviews)}
+                    className="inline-flex items-center gap-1 font-semibold text-ink hover:text-caramel disabled:opacity-40 cursor-pointer"
+                  >
+                    <Download className="h-3 w-3" aria-hidden="true" />
+                    <span>تصدير</span>
+                  </button>
+                  <span className="text-line">|</span>
+                  <button
+                    type="button"
+                    onClick={() => importInputRef.current?.click()}
+                    className="inline-flex items-center gap-1 font-semibold text-ink hover:text-caramel cursor-pointer"
+                  >
+                    <Upload className="h-3 w-3" aria-hidden="true" />
+                    <span>استيراد</span>
+                  </button>
+                  <input
+                    ref={importInputRef}
+                    type="file"
+                    accept="application/json"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      const text = await file.text();
+                      const merged = mergeImportedPreviews(text);
+                      if (!merged) {
+                        setClientNotice('تعذّر قراءة الملف — تأكد إنه ملف JSON صالح.');
+                        return;
+                      }
+                      setSavedPreviews(merged);
+                      setClientNotice('تم استيراد المعاينات بنجاح.');
+                    }}
+                  />
+                </div>
+              </div>
+
+              {clientNotice && (
+                <p className="rounded-lg bg-caramel-soft px-3 py-1.5 text-[11px] font-medium text-espresso">
+                  {clientNotice}
+                </p>
+              )}
+
+              {savedPreviews.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-line bg-canvas/40 px-4 py-8 text-center">
+                  <p className="text-xs font-semibold text-ink">
+                    ما في معاينات محفوظة بعد
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted">
+                    جهّز متجر العميل واضغط «حفظ الحالي كعميل جديد» عشان تقدر ترجعله أو تكرره بأي وقت بدون ما يأثر على غيره.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {savedPreviews.map((entry) => {
+                    const isActive = entry.id === activePreviewId;
+                    const entryNiche = NICHE_PRESETS[entry.config.niche]?.label ?? entry.config.niche;
+                    return (
+                      <div
+                        key={entry.id}
+                        className={`rounded-xl border p-2.5 transition-colors ${
+                          isActive
+                            ? 'border-espresso bg-caramel-soft/50'
+                            : 'border-line bg-canvas/60'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p dir="auto" className="truncate text-xs font-bold text-ink">
+                              {entry.label}
+                            </p>
+                            <p className="mt-0.5 text-[10px] text-muted">
+                              {entryNiche} · {entry.config.city}
+                            </p>
+                          </div>
+                          <span className="flex shrink-0 -space-x-1 space-x-reverse pt-0.5">
+                            <span
+                              className="h-3.5 w-3.5 rounded-full border border-black/20"
+                              style={{ backgroundColor: entry.config.customColors?.canvas }}
+                            />
+                            <span
+                              className="h-3.5 w-3.5 rounded-full border border-black/20"
+                              style={{ backgroundColor: entry.config.customColors?.button }}
+                            />
+                          </span>
+                        </div>
+                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDraft({
+                                ...entry.config,
+                                photoTone: 'auto',
+                                customColors: resolveThemeColors(
+                                  entry.config.palette,
+                                  entry.config.customColors
+                                ),
+                              });
+                              setActivePreviewId(entry.id);
+                              setActiveTab('info');
+                              setClientNotice(`تم فتح «${entry.label}» للتعديل.`);
+                            }}
+                            className="rounded-full bg-espresso px-3 py-1 text-[10px] font-semibold text-canvas hover:bg-caramel cursor-pointer"
+                          >
+                            فتح وتعديل
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const base = runningInAiStudio
+                                ? savePreferredShareBaseUrl(publicBaseUrl)
+                                : getPreferredShareBaseUrl();
+                              const url = buildClientShareUrl(
+                                { ...entry.config, photoTone: 'auto' },
+                                base
+                              );
+                              setGeneratedLink(url);
+                              const ok = await copyTextSafely(url);
+                              setCopiedState(ok ? 'copied' : 'manual');
+                              setClientNotice(`تم تجهيز رابط «${entry.label}».`);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[10px] font-semibold text-ink hover:border-caramel cursor-pointer"
+                          >
+                            <Link2 className="h-3 w-3" aria-hidden="true" />
+                            <span>نسخ الرابط</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = duplicateSavedPreview(entry.id);
+                              setSavedPreviews(next);
+                              setClientNotice(`تم إنشاء نسخة مستقلة من «${entry.label}».`);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[10px] font-semibold text-ink hover:border-caramel cursor-pointer"
+                          >
+                            <Copy className="h-3 w-3" aria-hidden="true" />
+                            <span>تكرار</span>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`حذف ${entry.label}`}
+                            onClick={() => {
+                              const next = deleteSavedPreview(entry.id);
+                              setSavedPreviews(next);
+                              if (activePreviewId === entry.id) {
+                                setActivePreviewId(null);
+                              }
+                            }}
+                            className="mr-auto flex h-6 w-6 items-center justify-center rounded-full text-muted hover:bg-[#FCE8E8] hover:text-[#9A3A3A] cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>

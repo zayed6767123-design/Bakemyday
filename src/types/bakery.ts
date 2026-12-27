@@ -67,7 +67,16 @@ export interface CustomThemeColors {
   button: string;
 }
 
-export type MenuCategory = 'cakes' | 'bento' | 'boxes';
+export type StoreNiche =
+  | 'cakes'
+  | 'cookies'
+  | 'fatayer'
+  | 'shawarma'
+  | 'broasted';
+
+export type PhotoTone = 'auto' | 'beige' | 'dark' | 'sage' | 'blush' | 'navy';
+
+export type MenuCategory = string;
 
 export interface StoreConfig {
   name: string;
@@ -83,6 +92,8 @@ export interface StoreConfig {
   displayFont: FontKey;
   bodyFont: FontKey;
   closedWeekdays: number[];
+  niche: StoreNiche;
+  photoTone: PhotoTone;
 }
 
 export interface MenuItem {
@@ -94,6 +105,8 @@ export interface MenuItem {
   servings: string;
   price: number;
   image: string;
+  imagePosition?: string;
+  ambientEdgeMatch?: boolean;
 }
 
 export interface CartItem {

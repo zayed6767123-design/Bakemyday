@@ -95,17 +95,17 @@ export function CartDrawer({
   const handleSend = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (!orderDetails.customerName.trim()) {
       e.preventDefault();
-      setError('اكتبي اسمك قبل إرسال الطلب.');
+      setError('اكتب اسمك قبل إرسال الطلب.');
       return;
     }
     if (!orderDetails.date) {
       e.preventDefault();
-      setError('اختاري تاريخ الاستلام المطلوب.');
+      setError('اختر تاريخ الاستلام المطلوب.');
       return;
     }
     if (dateInfo.isPast) {
       e.preventDefault();
-      setError('اختاري تاريخاً قادماً.');
+      setError('اختر تاريخاً قادماً.');
       return;
     }
     setError('');
@@ -164,7 +164,7 @@ export function CartDrawer({
                 سلتك فارغة
               </p>
               <p className="mt-1.5 text-sm text-muted">
-                اختاري الأصناف من المنيو وأضيفيها بضغطة واحدة.
+                اختر الأصناف من المنيو وأضفها بضغطة واحدة.
               </p>
               <button
                 type="button"
@@ -258,7 +258,7 @@ export function CartDrawer({
                       setError('');
                       onUpdateDetails({ customerName: e.target.value });
                     }}
-                    placeholder="اكتبي اسمك"
+                    placeholder="اكتب اسمك"
                     className="w-full rounded-xl border border-line bg-canvas/70 px-4 py-3 text-sm text-ink placeholder:text-muted/65 focus:border-caramel focus:bg-white focus:outline-none"
                   />
                 </div>
@@ -291,7 +291,7 @@ export function CartDrawer({
                         />
                         <span>
                           {dateInfo.isClosedDay
-                            ? `يوم ${dateInfo.weekdayName} عطلة — دوامنا ${config.workingDays}، أو اسألينا عبر واتساب.`
+                            ? `يوم ${dateInfo.weekdayName} عطلة — دوامنا ${config.workingDays}، أو تواصل معنا عبر واتساب.`
                             : `يفضّل الحجز قبل ${config.minPrepDays} أيام، وسنؤكد التوفر عبر واتساب.`}
                         </span>
                       </p>

@@ -7,7 +7,8 @@ import { HowItWorksAndFaq } from './components/HowItWorksAndFaq';
 import { MenuSection } from './components/MenuSection';
 import { Navbar } from './components/Navbar';
 import { StoreFooter } from './components/StoreFooter';
-import { DEFAULT_STORE_CONFIG, MENU_ITEMS } from './data/menu';
+import { DEFAULT_STORE_CONFIG } from './data/menu';
+import { getNichePreset, isValidNiche } from './data/niches';
 import type {
   CartItem,
   MenuCategory,
@@ -15,6 +16,7 @@ import type {
   OrderDetails,
   StoreConfig,
 } from './types/bakery';
+import { getStoreCartKey } from './utils/previews';
 import { parseUrlBootState, type UrlBootState } from './utils/shareLink';
 import {
   applyThemeToDocument,
@@ -25,63 +27,50 @@ import {
 import { formatJod, getEarliestValidDate, toIsoDate } from './utils/whatsapp';
 
 const STORAGE_CONFIG_KEY = 'bakery_caramel_config_v7';
-const STORAGE_CART_KEY = 'bakery_caramel_cart_v6';
+
+function normalizeLoadedConfig(raw: Partial<StoreConfig>): StoreConfig {
+  const merged = { ...DEFAULT_STORE_CONFIG, ...raw };
+  const palette = isValidPaletteKey(merged.palette)
+    ? merged.palette
+    : DEFAULT_STORE_CONFIG.palette;
+  const displayFont = isValidFontKey(merged.displayFont)
+    ? merged.displayFont
+    : DEFAULT_STORE_CONFIG.displayFont;
+  const bodyFont = isValidFontKey(merged.bodyFont)
+    ? merged.bodyFont
+    : DEFAULT_STORE_CONFIG.bodyFont;
+  const niche = isValidNiche(merged.niche)
+    ? merged.niche
+    : DEFAULT_STORE_CONFIG.niche;
+  return {
+    ...merged,
+    instagramHandle: '',
+    palette,
+    displayFont,
+    bodyFont,
+    niche,
+    photoTone: 'auto',
+    customColors: resolveThemeColors(palette, merged.customColors),
+  };
+}
 
 function loadConfig(boot: UrlBootState): StoreConfig {
   if (boot.hasSharedConfig) {
-    const merged = {
-      ...DEFAULT_STORE_CONFIG,
-      ...boot.sharedConfig,
-    };
-    const palette = isValidPaletteKey(merged.palette)
-      ? merged.palette
-      : DEFAULT_STORE_CONFIG.palette;
-    const displayFont = isValidFontKey(merged.displayFont)
-      ? merged.displayFont
-      : DEFAULT_STORE_CONFIG.displayFont;
-    const bodyFont = isValidFontKey(merged.bodyFont)
-      ? merged.bodyFont
-      : DEFAULT_STORE_CONFIG.bodyFont;
-    return {
-      ...merged,
-      palette,
-      displayFont,
-      bodyFont,
-      customColors: resolveThemeColors(palette, merged.customColors),
-    };
+    return normalizeLoadedConfig(boot.sharedConfig);
   }
 
   try {
     const raw = localStorage.getItem(STORAGE_CONFIG_KEY);
     if (!raw) return DEFAULT_STORE_CONFIG;
-    const parsed = JSON.parse(raw);
-    const palette = isValidPaletteKey(parsed?.palette)
-      ? parsed.palette
-      : DEFAULT_STORE_CONFIG.palette;
-    const displayFont = isValidFontKey(parsed?.displayFont)
-      ? parsed.displayFont
-      : DEFAULT_STORE_CONFIG.displayFont;
-    const bodyFont = isValidFontKey(parsed?.bodyFont)
-      ? parsed.bodyFont
-      : DEFAULT_STORE_CONFIG.bodyFont;
-    const customColors = resolveThemeColors(palette, parsed?.customColors);
-
-    return {
-      ...DEFAULT_STORE_CONFIG,
-      ...parsed,
-      palette,
-      displayFont,
-      bodyFont,
-      customColors,
-    };
+    return normalizeLoadedConfig(JSON.parse(raw));
   } catch {
     return DEFAULT_STORE_CONFIG;
   }
 }
 
-function loadCart(): CartItem[] {
+function loadCart(cartKey: string): CartItem[] {
   try {
-    const raw = localStorage.getItem(STORAGE_CART_KEY);
+    const raw = localStorage.getItem(cartKey);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -102,8 +91,30 @@ function loadCart(): CartItem[] {
 export default function App() {
   const [urlBoot] = useState<UrlBootState>(parseUrlBootState);
   const [config, setConfig] = useState<StoreConfig>(() => loadConfig(urlBoot));
-  const [cartItems, setCartItems] = useState<CartItem[]>(loadCart);
-  const [activeCategory, setActiveCategory] = useState<MenuCategory>('cakes');
+  const resolvedColors = useMemo(
+    () => resolveThemeColors(config.palette, config.customColors),
+    [config.palette, config.customColors]
+  );
+  const activePreset = useMemo(
+    () => getNichePreset(config.niche, resolvedColors),
+    [config.niche, resolvedColors]
+  );
+  const storeCartKey = useMemo(
+    () => getStoreCartKey(config),
+    [config.niche, config.name, config.whatsappNumber]
+  );
+  const [cartItems, setCartItems] = useState<CartItem[]>(() =>
+    loadCart(getStoreCartKey(loadConfig(urlBoot)))
+  );
+  const prevCartKeyRef = useRef(storeCartKey);
+  useEffect(() => {
+    if (prevCartKeyRef.current === storeCartKey) return;
+    prevCartKeyRef.current = storeCartKey;
+    setCartItems(loadCart(storeCartKey));
+  }, [storeCartKey]);
+  const [activeCategory, setActiveCategory] = useState<MenuCategory>(
+    () => getNichePreset(config.niche, resolvedColors).categories[0]?.id ?? 'cakes'
+  );
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
   const [isPreviewingClient, setIsPreviewingClient] = useState(false);
@@ -118,10 +129,6 @@ export default function App() {
   }));
 
   useEffect(() => {
-    const resolvedColors = resolveThemeColors(
-      config.palette,
-      config.customColors
-    );
     applyThemeToDocument(resolvedColors, config.displayFont, config.bodyFont);
     document.documentElement.dataset.palette = config.palette;
     document.title = `${config.name} — منيو وطلبات واتساب`;
@@ -133,15 +140,15 @@ export default function App() {
         // ignore
       }
     }
-  }, [config, urlBoot.hasSharedConfig, urlBoot.isEditMode]);
+  }, [config, resolvedColors, urlBoot.hasSharedConfig, urlBoot.isEditMode]);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_CART_KEY, JSON.stringify(cartItems));
+      localStorage.setItem(storeCartKey, JSON.stringify(cartItems));
     } catch {
       // ignore
     }
-  }, [cartItems]);
+  }, [cartItems, storeCartKey]);
 
   const cartCount = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
@@ -211,7 +218,14 @@ export default function App() {
   };
 
   const handleSaveConfig = useCallback((next: StoreConfig) => {
-    setConfig(next);
+    setConfig((prev) => {
+      if (prev.niche !== next.niche) {
+        const nextPreset = getNichePreset(next.niche);
+        setActiveCategory(nextPreset.categories[0]?.id ?? '');
+        setCartItems([]);
+      }
+      return next;
+    });
     setOrderDetails((prev) => ({
       ...prev,
       date: toIsoDate(getEarliestValidDate(next.minPrepDays, next.closedWeekdays)),
@@ -220,7 +234,14 @@ export default function App() {
   }, []);
 
   const handlePreviewAsClient = useCallback((next: StoreConfig) => {
-    setConfig(next);
+    setConfig((prev) => {
+      if (prev.niche !== next.niche) {
+        const nextPreset = getNichePreset(next.niche);
+        setActiveCategory(nextPreset.categories[0]?.id ?? '');
+        setCartItems([]);
+      }
+      return next;
+    });
     setOrderDetails((prev) => ({
       ...prev,
       date: toIsoDate(getEarliestValidDate(next.minPrepDays, next.closedWeekdays)),
@@ -251,6 +272,7 @@ export default function App() {
       <main>
         <HeroSection
           config={config}
+          preset={activePreset}
           activeCategory={activeCategory}
           onSelectCategory={setActiveCategory}
           isPaused={isCartOpen || isCustomizeOpen}
@@ -258,7 +280,7 @@ export default function App() {
 
         <MenuSection
           config={config}
-          items={MENU_ITEMS}
+          preset={activePreset}
           cartItems={cartItems}
           activeCategory={activeCategory}
           onAddItem={handleAddItem}

@@ -1,4 +1,5 @@
 import { DEFAULT_STORE_CONFIG } from '../data/menu';
+import { isValidNiche, isValidPhotoTone } from '../data/niches';
 import type { CustomThemeColors, StoreConfig } from '../types/bakery';
 import {
   isValidFontKey,
@@ -59,7 +60,6 @@ const CONFIG_PARAM_KEYS = [
   'n',
   'c',
   'w',
-  'ig',
   'd',
   'wd',
   'wh',
@@ -68,6 +68,8 @@ const CONFIG_PARAM_KEYS = [
   'cc',
   'f1',
   'f2',
+  'nt',
+  'pt',
 ] as const;
 
 export interface UrlBootState {
@@ -185,6 +187,12 @@ export function parseUrlBootState(): UrlBootState {
   const f2 = params.get('f2');
   if (f2 && isValidFontKey(f2)) patch.bodyFont = f2;
 
+  const nt = params.get('nt');
+  if (nt && isValidNiche(nt)) patch.niche = nt;
+
+  const pt = params.get('pt');
+  if (pt && isValidPhotoTone(pt)) patch.photoTone = pt;
+
   return { isEditMode, hasSharedConfig: true, sharedConfig: patch };
 }
 
@@ -247,6 +255,12 @@ export function buildClientShareUrl(
   }
   if (config.bodyFont !== DEFAULT_STORE_CONFIG.bodyFont) {
     params.set('f2', config.bodyFont);
+  }
+  if (config.niche !== DEFAULT_STORE_CONFIG.niche) {
+    params.set('nt', config.niche);
+  }
+  if (config.photoTone !== DEFAULT_STORE_CONFIG.photoTone) {
+    params.set('pt', config.photoTone);
   }
 
   const qs = params.toString();

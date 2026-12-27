@@ -7,6 +7,7 @@ interface SafeImageProps {
   className?: string;
   fallbackTitle?: string;
   loading?: 'eager' | 'lazy';
+  objectPosition?: string;
 }
 
 export function SafeImage({
@@ -15,6 +16,7 @@ export function SafeImage({
   className = '',
   fallbackTitle,
   loading = 'eager',
+  objectPosition,
 }: SafeImageProps) {
   const [hasError, setHasError] = useState(false);
 
@@ -45,6 +47,7 @@ export function SafeImage({
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}
+      style={objectPosition ? { objectPosition } : undefined}
       className={className}
     />
   );

@@ -46,18 +46,6 @@ export function StoreFooter({
                 {displayPhone}
               </span>
             </a>
-
-            <a
-              href={`https://instagram.com/${config.instagramHandle}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 transition-colors hover:text-caramel"
-            >
-              <Instagram className="h-4 w-4 text-caramel" aria-hidden="true" />
-              <span dir="ltr" className="font-num">
-                @{config.instagramHandle}
-              </span>
-            </a>
           </div>
         </div>
 

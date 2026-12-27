@@ -147,6 +147,50 @@
   animation: drawerSlide 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+.photo-frame {
+  position: relative;
+}
+
+/* Soft outer-edge ambient harmony only on images lacking an exact backdrop shot.
+   Follows the store's PRIMARY background color (--theme-canvas) and leaves the center product 100% natural. */
+.photo-frame[data-ambient="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 60% 58% at 50% 50%,
+    transparent 32%,
+    var(--theme-canvas) 100%
+  );
+  opacity: 0.62;
+  mix-blend-mode: color;
+  -webkit-mask-image: radial-gradient(
+    ellipse 60% 58% at 50% 50%,
+    transparent 32%,
+    black 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 60% 58% at 50% 50%,
+    transparent 32%,
+    black 100%
+  );
+}
+
+.photo-frame[data-ambient="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 66% 64% at 50% 50%,
+    transparent 40%,
+    color-mix(in srgb, var(--theme-canvas) 62%, transparent) 100%
+  );
+  opacity: 0.65;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

@@ -138,79 +138,37 @@ export const FONT_PAIRINGS: FontPairing[] = [
 ];
 
 export const PALETTE_PRESETS: PalettePreset[] = [
-  // Warm & Brown (10)
-  { id: 'blush-sage', label: 'بيج وشوكولاتة', group: 'warm', colors: { canvas: '#F8F3EC', surface: '#FFFDF9', sand: '#EFE6D9', ink: '#2A1B14', accent: '#A86B3B', button: '#362218' } },
-  { id: 'caramel', label: 'كراميل دافئ', group: 'warm', colors: { canvas: '#F7F1E7', surface: '#FFFDF8', sand: '#EDE2D2', ink: '#2B1C12', accent: '#B57338', button: '#432818' } },
-  { id: 'latte-cream', label: 'لاتيه وكريم', group: 'warm', colors: { canvas: '#FBF7F2', surface: '#FFFFFF', sand: '#F1E8DD', ink: '#3B2C22', accent: '#9B7558', button: '#4D3729' } },
-  { id: 'cinnamon', label: 'قرفة وحليب', group: 'warm', colors: { canvas: '#F6EDE4', surface: '#FFFCF8', sand: '#EADBCD', ink: '#2F1C14', accent: '#A65632', button: '#4A2416' } },
-  { id: 'honey-oat', label: 'عسل وشوفان', group: 'warm', colors: { canvas: '#FAF5E9', surface: '#FFFEFA', sand: '#EFE5CE', ink: '#2E2516', accent: '#B88424', button: '#423319' } },
-  { id: 'terracotta', label: 'فخاري وترابي', group: 'warm', colors: { canvas: '#F9F2EC', surface: '#FFFCF9', sand: '#EFE1D6', ink: '#332018', accent: '#B55B3D', button: '#5C2C1E' } },
-  { id: 'peach-bakery', label: 'خوخي ومخبوز', group: 'warm', colors: { canvas: '#FDF4EE', surface: '#FFFFFF', sand: '#F6E3D7', ink: '#3A231B', accent: '#C96F4A', button: '#4F2A1E' } },
-  { id: 'espresso-linen', label: 'إسبريسو وكتان', group: 'warm', colors: { canvas: '#F2ECE4', surface: '#FAF7F2', sand: '#E3D9CC', ink: '#241913', accent: '#805739', button: '#2E1E16' } },
-  { id: 'almond-amber', label: 'لوز وعنبر', group: 'warm', colors: { canvas: '#F8F2E8', surface: '#FFFDF9', sand: '#ECE2D0', ink: '#2B2014', accent: '#C07F2E', button: '#3C2A17' } },
-  { id: 'mocha-sand', label: 'موكا ورمل', group: 'warm', colors: { canvas: '#F4EDE7', surface: '#FCF9F6', sand: '#E6DBD2', ink: '#2D211D', accent: '#8D5B4C', button: '#3B2822' } },
+  // Warm & Cream (4 distinct)
+  { id: 'blush-sage', label: 'كريمي وشوكولاتة', group: 'warm', colors: { canvas: '#F6EFE6', surface: '#FFFDF9', sand: '#EAE0D2', ink: '#2A1B14', accent: '#9E6234', button: '#362218' } },
+  { id: 'caramel-honey', label: 'عسل وكراميل', group: 'warm', colors: { canvas: '#F4E3C3', surface: '#FFFBF2', sand: '#E8D2AA', ink: '#2F2110', accent: '#A86E1E', button: '#473014' } },
+  { id: 'peach-terracotta', label: 'خوخي وفخاري', group: 'warm', colors: { canvas: '#F5DDD0', surface: '#FFF9F5', sand: '#E9CBB9', ink: '#3B2016', accent: '#BA5A3A', button: '#5A2A1A' } },
+  { id: 'mocha-espresso', label: 'موكا وكتان', group: 'warm', colors: { canvas: '#E3D6C9', surface: '#FAF6F1', sand: '#D5C4B4', ink: '#261A14', accent: '#7D4E38', button: '#332018' } },
 
-  // Olive & Green (9)
-  { id: 'olive', label: 'زيتي بارد', group: 'green', colors: { canvas: '#F3F5F2', surface: '#FCFDFB', sand: '#E4E9E3', ink: '#1F2A24', accent: '#4F6D5A', button: '#1F2A24' } },
-  { id: 'sage-cream', label: 'ميرمية وكريم', group: 'green', colors: { canvas: '#F4F6F0', surface: '#FFFFFF', sand: '#E5EADF', ink: '#253127', accent: '#627C62', button: '#2E3F31' } },
-  { id: 'pistachio-milk', label: 'فستق وحليب', group: 'green', colors: { canvas: '#F4F7EF', surface: '#FFFFFF', sand: '#E4ECDB', ink: '#24301D', accent: '#6E8B45', button: '#2C3D21' } },
-  { id: 'matcha-oat', label: 'ماتشا وشوفان', group: 'green', colors: { canvas: '#F6F5EE', surface: '#FFFEFB', sand: '#E6E7D8', ink: '#232C20', accent: '#5E7A48', button: '#2A3723' } },
-  { id: 'emerald-ivory', label: 'زمرد وعاجي', group: 'green', colors: { canvas: '#F2F7F5', surface: '#FFFFFF', sand: '#DCEBE5', ink: '#123128', accent: '#1F7A61', button: '#144437' } },
-  { id: 'mint-fresh', label: 'نعناع منعش', group: 'green', colors: { canvas: '#F1F9F6', surface: '#FFFFFF', sand: '#DAF0E8', ink: '#17332C', accent: '#2A8D76', button: '#1A4B40' } },
-  { id: 'forest-gold', label: 'غابة وذهبي', group: 'green', colors: { canvas: '#F3F5F1', surface: '#FCFDFA', sand: '#E2E7DF', ink: '#19261E', accent: '#A2803E', button: '#1B3124' } },
-  { id: 'eucalyptus', label: 'أوكالبتوس هادئ', group: 'green', colors: { canvas: '#F2F6F4', surface: '#FFFFFF', sand: '#DEE7E4', ink: '#1F2F2B', accent: '#487067', button: '#253D37' } },
-  { id: 'lime-stone', label: 'زيتون وحجر', group: 'green', colors: { canvas: '#F5F4EE', surface: '#FDFDF9', sand: '#E8E6D9', ink: '#292B1D', accent: '#757B3A', button: '#383B20' } },
+  // Green & Olive (3 distinct)
+  { id: 'sage-olive', label: 'زيتي وميرمية', group: 'green', colors: { canvas: '#DFE8DD', surface: '#FAFCF9', sand: '#CFE0CB', ink: '#1D2B20', accent: '#4A6E4E', button: '#233627' } },
+  { id: 'mint-fresh', label: 'نعناع بارد', group: 'green', colors: { canvas: '#D5ECE5', surface: '#F7FCFA', sand: '#C0E0D7', ink: '#12312B', accent: '#1E826E', button: '#16463D' } },
+  { id: 'forest-gold', label: 'أخضر غابة وذهبي', group: 'green', colors: { canvas: '#1A3026', surface: '#243F33', sand: '#1E382D', ink: '#EEF4F0', accent: '#D4B062', button: '#D4B062' } },
 
-  // Pink, Rose & Burgundy (10)
-  { id: 'rose', label: 'وردي ناعم', group: 'pink', colors: { canvas: '#FAF3F3', surface: '#FFFCFC', sand: '#F2E5E5', ink: '#351F24', accent: '#A65D6A', button: '#4A252E' } },
-  { id: 'berry', label: 'موكا وتوت', group: 'pink', colors: { canvas: '#F6F0EE', surface: '#FFFCFB', sand: '#ECE1DE', ink: '#2D191B', accent: '#9E5947', button: '#3D1F24' } },
-  { id: 'blush-silk', label: 'بلاش حريري', group: 'pink', colors: { canvas: '#FDF5F7', surface: '#FFFFFF', sand: '#F5E3E8', ink: '#382028', accent: '#C46F87', button: '#522835' } },
-  { id: 'dusty-rose', label: 'ورد عتيق', group: 'pink', colors: { canvas: '#F7F0F0', surface: '#FFFCFC', sand: '#ECDFDF', ink: '#352224', accent: '#9F666D', button: '#4E2D32' } },
-  { id: 'burgundy-cream', label: 'عنابي وكريم', group: 'pink', colors: { canvas: '#F8F3F1', surface: '#FFFFFF', sand: '#ECE1DE', ink: '#311419', accent: '#8A283A', button: '#4B1520' } },
-  { id: 'raspberry', label: 'توت أحمر', group: 'pink', colors: { canvas: '#FBF3F5', surface: '#FFFFFF', sand: '#F3DFE5', ink: '#331621', accent: '#B0345B', button: '#4F182B' } },
-  { id: 'coral-cream', label: 'مرجاني دافئ', group: 'pink', colors: { canvas: '#FEF5F1', surface: '#FFFFFF', sand: '#F8E3DA', ink: '#3A211B', accent: '#D05E47', button: '#5A251B' } },
-  { id: 'crimson-linen', label: 'قرمزي وكتان', group: 'pink', colors: { canvas: '#F9F4F2', surface: '#FFFFFF', sand: '#EFE4E0', ink: '#2F1515', accent: '#9B2C2C', button: '#4A1818' } },
-  { id: 'flamingo-soft', label: 'فلامنغو هادئ', group: 'pink', colors: { canvas: '#FCF4F6', surface: '#FFFFFF', sand: '#F4E2E7', ink: '#3A1E28', accent: '#C95A7E', button: '#592335' } },
-  { id: 'mahogany-rose', label: 'ماهوجني ووردي', group: 'pink', colors: { canvas: '#F6EFEE', surface: '#FCF9F8', sand: '#E9DDDA', ink: '#2E1A19', accent: '#8D4946', button: '#3E201F' } },
+  // Pink, Rose & Burgundy (3 distinct)
+  { id: 'blush-pink', label: 'زهري باستيل', group: 'pink', colors: { canvas: '#F6DFE5', surface: '#FFF9FB', sand: '#ECCAD3', ink: '#3A1F28', accent: '#BA5672', button: '#522434' } },
+  { id: 'berry-burgundy', label: 'توت وعنابي هادئ', group: 'pink', colors: { canvas: '#EFE0E3', surface: '#FEF9FA', sand: '#E3CDD2', ink: '#33161D', accent: '#8E2B42', button: '#4A1824' } },
+  { id: 'deep-burgundy', label: 'عنابي ليلي فاخر', group: 'pink', colors: { canvas: '#32141D', surface: '#421C27', sand: '#381721', ink: '#F9EEF1', accent: '#E097A8', button: '#E7BAC5' } },
 
-  // Blue, Teal & Sky (9)
-  { id: 'ocean', label: 'أزرق كحلي', group: 'blue', colors: { canvas: '#F2F5F8', surface: '#FFFFFF', sand: '#E3EAF1', ink: '#162436', accent: '#2F6592', button: '#1B3450' } },
-  { id: 'sky-cloud', label: 'سماوي وسحاب', group: 'blue', colors: { canvas: '#F2F7FC', surface: '#FFFFFF', sand: '#DFECF7', ink: '#16293B', accent: '#367BB5', button: '#1C3F5E' } },
-  { id: 'teal-linen', label: 'فيروزي وكتان', group: 'blue', colors: { canvas: '#F1F7F7', surface: '#FFFFFF', sand: '#DCEBEB', ink: '#122E30', accent: '#1F7A80', button: '#143F42' } },
-  { id: 'denim-sand', label: 'دينيم ورمل', group: 'blue', colors: { canvas: '#F4F5F6', surface: '#FFFFFF', sand: '#E4E8EC', ink: '#1F2A38', accent: '#486588', button: '#243447' } },
-  { id: 'royal-ivory', label: 'ملكي وعاجي', group: 'blue', colors: { canvas: '#F4F5FA', surface: '#FFFFFF', sand: '#E4E7F4', ink: '#161F42', accent: '#2E47A3', button: '#1B2B63' } },
-  { id: 'turquoise-ice', label: 'تركواز ثلجي', group: 'blue', colors: { canvas: '#F0F9F9', surface: '#FFFFFF', sand: '#D9F0F0', ink: '#103133', accent: '#148A94', button: '#114A4F' } },
-  { id: 'powder-blue', label: 'أزرق بودرة', group: 'blue', colors: { canvas: '#F3F6F9', surface: '#FFFFFF', sand: '#E2E9F0', ink: '#1E2A36', accent: '#587BA0', button: '#2A3F54' } },
-  { id: 'cobalt-pearl', label: 'كوبالت ولؤلؤي', group: 'blue', colors: { canvas: '#F3F6FB', surface: '#FFFFFF', sand: '#DFE7F5', ink: '#122245', accent: '#2558B5', button: '#17366E' } },
-  { id: 'sea-slate', label: 'بحري ورمادي', group: 'blue', colors: { canvas: '#F2F5F6', surface: '#FFFFFF', sand: '#E0E7E9', ink: '#1B2A2E', accent: '#3B6E7C', button: '#213B42' } },
+  // Blue & Teal (3 distinct)
+  { id: 'sky-slate', label: 'أزرق سماوي هادئ', group: 'blue', colors: { canvas: '#DAE6F2', surface: '#F9FCFF', sand: '#C6D8E9', ink: '#15273B', accent: '#2E6A9E', button: '#1C3B57' } },
+  { id: 'coastal-teal', label: 'فيروزي وبحري', group: 'blue', colors: { canvas: '#D2E9EA', surface: '#F7FCFC', sand: '#BDDDDD', ink: '#112E30', accent: '#177A80', button: '#134245' } },
+  { id: 'royal-navy', label: 'كحلي ملكي ليلي', group: 'blue', colors: { canvas: '#142238', surface: '#1E304C', sand: '#182841', ink: '#F0F5FA', accent: '#79B1E8', button: '#DCE8F5' } },
 
-  // Purple, Lavender & Gold (8)
-  { id: 'lavender-milk', label: 'لافندر وحليب', group: 'purple', colors: { canvas: '#F7F4FA', surface: '#FFFFFF', sand: '#EBE4F3', ink: '#2B213A', accent: '#7B5EA6', button: '#3C2B54' } },
-  { id: 'plum-ivory', label: 'برقوقي وعاجي', group: 'purple', colors: { canvas: '#F8F3F7', surface: '#FFFFFF', sand: '#EDE2EB', ink: '#311A2D', accent: '#7F3F70', button: '#46213E' } },
-  { id: 'lilac-silk', label: 'ليلكي ناعم', group: 'purple', colors: { canvas: '#F9F5FC', surface: '#FFFFFF', sand: '#EFE5F7', ink: '#312140', accent: '#8E62B5', button: '#452C5C' } },
-  { id: 'indigo-cream', label: 'نيلي وكريم', group: 'purple', colors: { canvas: '#F4F4F9', surface: '#FFFFFF', sand: '#E5E4F2', ink: '#1E1D3D', accent: '#4C469C', button: '#29265B' } },
-  { id: 'gold-ivory', label: 'ذهبي وعاجي', group: 'purple', colors: { canvas: '#FAF7F0', surface: '#FFFFFF', sand: '#EFE9D8', ink: '#292318', accent: '#A6832D', button: '#332A19' } },
-  { id: 'royal-gold', label: 'بنفسجي وذهبي', group: 'purple', colors: { canvas: '#F7F4F9', surface: '#FFFFFF', sand: '#EAE3F0', ink: '#261A33', accent: '#A88234', button: '#3A2352' } },
-  { id: 'mauve-stone', label: 'موف وحجر', group: 'purple', colors: { canvas: '#F6F2F4', surface: '#FFFCFD', sand: '#E9E1E5', ink: '#30232A', accent: '#886174', button: '#422E38' } },
-  { id: 'saffron-sand', label: 'زعفران ورمل', group: 'purple', colors: { canvas: '#FCF6EA', surface: '#FFFFFF', sand: '#F3E6CD', ink: '#332612', accent: '#C48A1D', button: '#463214' } },
+  // Purple & Gold (3 distinct)
+  { id: 'lavender-milk', label: 'لافندر ناعم', group: 'purple', colors: { canvas: '#E5DEF0', surface: '#FBF9FF', sand: '#D6CBE8', ink: '#291E3B', accent: '#7251A3', button: '#3B2859' } },
+  { id: 'butter-gold', label: 'أصفر زبدة وذهبي', group: 'purple', colors: { canvas: '#F7EAC8', surface: '#FFFDF6', sand: '#ECDBAC', ink: '#2E2510', accent: '#B0821A', button: '#403112' } },
+  { id: 'royal-plum', label: 'بنفسجي ملكي داكن', group: 'purple', colors: { canvas: '#251734', surface: '#322045', sand: '#2B1B3C', ink: '#F3EDF8', accent: '#C5A0E6', button: '#E0CEF0' } },
 
-  // Neutral, Minimal & Charcoal (6)
-  { id: 'slate-gold', label: 'فحمي وذهبي', group: 'neutral', colors: { canvas: '#F4F3F0', surface: '#FFFFFF', sand: '#E8E5DE', ink: '#1C1D20', accent: '#9C7A3C', button: '#1F2126' } },
-  { id: 'mono-paper', label: 'أبيض وأسود', group: 'neutral', colors: { canvas: '#F7F7F5', surface: '#FFFFFF', sand: '#EAEAE6', ink: '#141414', accent: '#404040', button: '#171717' } },
-  { id: 'taupe-silk', label: 'رمادي دافئ', group: 'neutral', colors: { canvas: '#F5F2EE', surface: '#FDFCFB', sand: '#E8E3DC', ink: '#2E2A26', accent: '#7D6F63', button: '#38322C' } },
-  { id: 'stone-cool', label: 'حجر بارد', group: 'neutral', colors: { canvas: '#F3F4F6', surface: '#FFFFFF', sand: '#E5E7EB', ink: '#1F2937', accent: '#4B5563', button: '#111827' } },
-  { id: 'greige-lux', label: 'جريج فاخر', group: 'neutral', colors: { canvas: '#F2EFEA', surface: '#FCFBFA', sand: '#E3DED6', ink: '#25221E', accent: '#6F665B', button: '#2C2823' } },
-  { id: 'silver-ink', label: 'فضي وحبر', group: 'neutral', colors: { canvas: '#F4F5F7', surface: '#FFFFFF', sand: '#E4E7EC', ink: '#1D222B', accent: '#5A6577', button: '#1E242E' } },
-
-  // Dark Luxury Modes (8)
-  { id: 'dark-espresso', label: 'إسبريسو ليلي', group: 'dark', colors: { canvas: '#1A1310', surface: '#261C17', sand: '#221813', ink: '#F5ECE2', accent: '#D8A46F', button: '#D8A46F' } },
-  { id: 'dark-olive', label: 'زيتي ليلي', group: 'dark', colors: { canvas: '#171E1A', surface: '#212B25', sand: '#1D2621', ink: '#EEF1EC', accent: '#A8BFA9', button: '#DCE4DA' } },
-  { id: 'dark-gold', label: 'أسود وذهبي', group: 'dark', colors: { canvas: '#131314', surface: '#1E1E21', sand: '#18181B', ink: '#F4F1EA', accent: '#D4AE5F', button: '#D4AE5F' } },
-  { id: 'dark-navy', label: 'كحلي ليلي', group: 'dark', colors: { canvas: '#111827', surface: '#1B253A', sand: '#161E2F', ink: '#F1F5F9', accent: '#6BA7E5', button: '#E2E8F0' } },
-  { id: 'dark-burgundy', label: 'عنابي ليلي', group: 'dark', colors: { canvas: '#1F1115', surface: '#2C181E', sand: '#261419', ink: '#F7ECEE', accent: '#D88B99', button: '#E5B2BC' } },
-  { id: 'dark-emerald', label: 'زمردي ليلي', group: 'dark', colors: { canvas: '#0F1E1A', surface: '#162B25', sand: '#132420', ink: '#EAF4F0', accent: '#65C4A4', button: '#CBEADF' } },
-  { id: 'dark-plum', label: 'بنفسجي ليلي', group: 'dark', colors: { canvas: '#191321', surface: '#241C30', sand: '#1E1728', ink: '#F2ECF7', accent: '#C19CE0', button: '#DECBEF' } },
-  { id: 'dark-charcoal', label: 'فحمي عصري', group: 'dark', colors: { canvas: '#18191B', surface: '#232528', sand: '#1D1F22', ink: '#F2F3F4', accent: '#B8BDC4', button: '#E8EAEC' } },
+  // Neutral & Charcoal (4 distinct)
+  { id: 'mono-paper', label: 'أبيض وأسود مينيمال', group: 'neutral', colors: { canvas: '#F7F7F5', surface: '#FFFFFF', sand: '#E9E9E5', ink: '#141414', accent: '#3F3F46', button: '#171717' } },
+  { id: 'stone-cool', label: 'رمادي حجري بارد', group: 'neutral', colors: { canvas: '#E1E5EA', surface: '#FAFBFD', sand: '#D2D8E0', ink: '#1C2430', accent: '#485668', button: '#1F2937' } },
+  { id: 'dark-espresso', label: 'إسبريسو ليلي', group: 'dark', colors: { canvas: '#1B130F', surface: '#281D17', sand: '#221813', ink: '#F5ECE2', accent: '#D8A46F', button: '#D8A46F' } },
+  { id: 'dark-gold', label: 'أسود وذهبي', group: 'dark', colors: { canvas: '#141416', surface: '#202024', sand: '#1A1A1D', ink: '#F5F2EB', accent: '#D4AE5F', button: '#D4AE5F' } },
 ];
 
 export const DEFAULT_THEME_COLORS: CustomThemeColors = {

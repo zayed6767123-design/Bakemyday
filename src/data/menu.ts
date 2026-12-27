@@ -6,10 +6,10 @@ import type {
 import { DEFAULT_THEME_COLORS } from '../utils/theme';
 
 export const DEFAULT_STORE_CONFIG: StoreConfig = {
-  name: 'بيك ماي داي',
+  name: 'متجرك',
   city: 'عمّان',
   whatsappNumber: '962790000000',
-  instagramHandle: 'bakemyday_jordan',
+  instagramHandle: '',
   minPrepDays: 3,
   workingDays: 'الأحد – الخميس',
   workingHours: '10:00 ص – 6:00 م',
@@ -19,6 +19,8 @@ export const DEFAULT_STORE_CONFIG: StoreConfig = {
   displayFont: 'el-messiri',
   bodyFont: 'ibm-plex',
   closedWeekdays: [5, 6],
+  niche: 'cakes',
+  photoTone: 'auto',
 };
 
 export const MENU_ITEMS: MenuItem[] = [
@@ -89,10 +91,6 @@ export function getFaqItems(config: StoreConfig): FaqItem[] {
     config.minPrepDays === 0
       ? 'يمكنك الطلب في نفس اليوم حسب التوفر.'
       : `يفضّل الحجز قبل ${config.minPrepDays} أيام عمل.`;
-  const deliveryText =
-    config.deliveryFee === 0
-      ? `نعم، توصيل مجاني داخل ${config.city}، أو استلام مباشر من الموقع.`
-      : `نعم، توصيل مبرد داخل ${config.city} برسوم ${config.deliveryFee} د.أ، أو استلام مباشر من الموقع مجاناً.`;
 
   return [
     {
@@ -103,7 +101,10 @@ export function getFaqItems(config: StoreConfig): FaqItem[] {
     {
       id: 'delivery',
       question: 'هل يتوفر توصيل وكم تكلفته؟',
-      answer: deliveryText,
+      answer:
+        config.deliveryFee === 0
+          ? `نعم، توصيل مجاني داخل ${config.city}، أو استلام مباشر من الموقع.`
+          : `نعم، يتوفر توصيل داخل ${config.city} برسوم ${config.deliveryFee} د.أ، أو استلام مباشر من الموقع مجاناً.`,
     },
     {
       id: 'payment',
@@ -112,8 +113,8 @@ export function getFaqItems(config: StoreConfig): FaqItem[] {
     },
     {
       id: 'custom',
-      question: 'كيف أضيف عبارة أو أعدّل النكهة أو أبعث صورة؟',
-      answer: 'أرسلي طلبك من السلة بضغطة زر، وداخل محادثة واتساب اكتبي العبارة أو أرفقي الصورة قبل تأكيد الطلب.',
+      question: 'كيف أضيف ملاحظة أو أعدّل طلبي؟',
+      answer: 'أرسل طلبك من السلة بضغطة زر، وداخل محادثة واتساب اكتب أي ملاحظة أو تعديل قبل تأكيد الطلب.',
     },
   ];
 }
